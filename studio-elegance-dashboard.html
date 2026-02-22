@@ -1,0 +1,2162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Élégance – Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --gold: #C6A75E; --gold-light: #D4B96A; --gold-dark: #A8894A; --gold-alpha: rgba(198,167,94,0.12);
+  --black: #080808; --dark: #101010; --dark2: #161616; --dark3: #1E1E1E; --dark4: #242424;
+  --border: rgba(198,167,94,0.15); --border2: rgba(255,255,255,0.06);
+  --white: #F8F6F2; --gray: #888; --gray2: #555; --gray3: #333;
+  --green: #2ECC71; --orange: #F39C12; --blue: #3498DB; --red: #E74C3C; --purple: #9B59B6;
+  --font-d: 'Cormorant Garamond', serif; --font-b: 'DM Sans', sans-serif;
+  --sidebar-w: 260px; --topbar-h: 64px;
+  --transition: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:var(--font-b); background:var(--black); color:var(--white); overflow-x:hidden; font-size:14px; }
+::-webkit-scrollbar { width:4px; height:4px; }
+::-webkit-scrollbar-track { background:var(--dark); }
+::-webkit-scrollbar-thumb { background:var(--gold-dark); border-radius:2px; }
+a { text-decoration:none; color:inherit; }
+button { font-family:var(--font-b); cursor:pointer; border:none; outline:none; }
+input, select, textarea { font-family:var(--font-b); outline:none; }
+
+/* ======= AUTH ======= */
+#authScreen {
+  position:fixed; inset:0; background:var(--black); z-index:9999;
+  display:flex; align-items:center; justify-content:center;
+}
+.auth-wrap {
+  width:420px; max-width:95vw;
+}
+.auth-logo {
+  font-family:var(--font-d); font-size:2.2rem; font-weight:600;
+  letter-spacing:2px; text-align:center; margin-bottom:8px;
+}
+.auth-logo span { color:var(--gold); }
+.auth-tagline { text-align:center; font-size:0.72rem; color:var(--gray); letter-spacing:3px; text-transform:uppercase; margin-bottom:48px; }
+.auth-card {
+  background:var(--dark2); border:1px solid var(--border);
+  padding:48px 40px; position:relative; overflow:hidden;
+}
+.auth-card::before {
+  content:''; position:absolute; top:0; right:0; width:100px; height:100px;
+  border-top:2px solid var(--gold); border-right:2px solid var(--gold);
+}
+.auth-card::after {
+  content:''; position:absolute; bottom:0; left:0; width:60px; height:60px;
+  border-bottom:1px solid var(--gold); border-left:1px solid var(--gold);
+  opacity:0.4;
+}
+.auth-title { font-family:var(--font-d); font-size:1.6rem; font-weight:300; margin-bottom:32px; }
+.auth-title em { color:var(--gold); font-style:italic; }
+.auth-field { margin-bottom:20px; }
+.auth-field label { display:block; font-size:0.62rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); margin-bottom:8px; font-weight:500; }
+.auth-field input {
+  width:100%; background:var(--dark3); border:1px solid var(--border);
+  color:var(--white); padding:12px 16px; font-size:0.85rem; transition:border-color 0.3s;
+}
+.auth-field input:focus { border-color:var(--gold); }
+.auth-field input::placeholder { color:var(--gray2); }
+.auth-roles { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:28px; }
+.role-card {
+  padding:12px 8px; border:1px solid var(--border); background:var(--dark3);
+  text-align:center; cursor:pointer; transition:all 0.2s;
+}
+.role-card:hover { border-color:var(--gold); }
+.role-card.active { border-color:var(--gold); background:var(--gold-alpha); }
+.role-card .role-icon { font-size:1.3rem; margin-bottom:6px; }
+.role-card .role-name { font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; color:var(--gray); }
+.role-card.active .role-name { color:var(--gold); }
+.btn-auth {
+  width:100%; background:var(--gold); color:var(--black); padding:14px;
+  font-size:0.72rem; letter-spacing:2px; text-transform:uppercase; font-weight:700;
+  transition:var(--transition);
+}
+.btn-auth:hover { background:var(--gold-light); }
+.auth-hint { margin-top:24px; font-size:0.7rem; color:var(--gray2); text-align:center; }
+.auth-hint a { color:var(--gold); }
+
+/* ======= LAYOUT ======= */
+#app { display:none; min-height:100vh; }
+#app.active { display:flex; }
+
+/* SIDEBAR */
+.sidebar {
+  width:var(--sidebar-w); min-height:100vh; background:var(--dark2);
+  border-right:1px solid var(--border); display:flex; flex-direction:column;
+  position:fixed; top:0; left:0; z-index:100; transition:transform var(--transition);
+  overflow-y:auto;
+}
+.sidebar.collapsed { transform:translateX(-100%); }
+.sidebar-logo {
+  padding:24px 20px; border-bottom:1px solid var(--border);
+  font-family:var(--font-d); font-size:1.3rem; font-weight:600; letter-spacing:2px;
+  display:flex; align-items:center; gap:10px;
+}
+.sidebar-logo span { color:var(--gold); }
+.sidebar-logo .logo-dot {
+  width:8px; height:8px; background:var(--gold); border-radius:50%;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+.sidebar-user {
+  padding:16px 20px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:12px;
+}
+.user-avatar {
+  width:38px; height:38px; background:var(--gold); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:0.85rem; color:var(--black); flex-shrink:0;
+}
+.user-info { flex:1; min-width:0; }
+.user-name { font-size:0.82rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.user-role {
+  font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gold);
+}
+.sidebar-nav { flex:1; padding:16px 0; }
+.nav-section { margin-bottom:8px; }
+.nav-label {
+  font-size:0.55rem; letter-spacing:3px; text-transform:uppercase;
+  color:var(--gray2); padding:8px 20px 4px; font-weight:600;
+}
+.nav-item {
+  display:flex; align-items:center; gap:12px; padding:10px 20px;
+  color:var(--gray); cursor:pointer; transition:all 0.2s; position:relative;
+  font-size:0.82rem; font-weight:400;
+}
+.nav-item:hover { color:var(--white); background:var(--border2); }
+.nav-item.active { color:var(--gold); background:var(--gold-alpha); }
+.nav-item.active::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--gold);
+}
+.nav-icon { font-size:1rem; width:20px; text-align:center; flex-shrink:0; }
+.nav-badge {
+  margin-left:auto; background:var(--gold); color:var(--black);
+  font-size:0.55rem; font-weight:700; padding:2px 7px; border-radius:10px;
+}
+.nav-badge.red { background:var(--red); color:var(--white); }
+.sidebar-footer { padding:16px 20px; border-top:1px solid var(--border); }
+.btn-logout {
+  display:flex; align-items:center; gap:10px; color:var(--gray);
+  font-size:0.78rem; background:none; padding:8px 0; transition:color 0.2s; width:100%;
+}
+.btn-logout:hover { color:var(--red); }
+
+/* MAIN CONTENT */
+.main-wrap {
+  margin-left:var(--sidebar-w); flex:1; display:flex; flex-direction:column;
+  min-height:100vh; transition:margin var(--transition);
+}
+.main-wrap.full { margin-left:0; }
+
+/* TOPBAR */
+.topbar {
+  height:var(--topbar-h); background:var(--dark2); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 28px; gap:16px;
+  position:sticky; top:0; z-index:50;
+}
+.topbar-toggle {
+  width:36px; height:36px; background:none; border:1px solid var(--border);
+  color:var(--gray); display:flex; align-items:center; justify-content:center;
+  font-size:1rem; transition:all 0.2s; flex-shrink:0;
+}
+.topbar-toggle:hover { border-color:var(--gold); color:var(--gold); }
+.topbar-search {
+  flex:1; max-width:360px; position:relative;
+}
+.topbar-search input {
+  width:100%; background:var(--dark3); border:1px solid var(--border);
+  color:var(--white); padding:9px 16px 9px 38px; font-size:0.8rem; transition:border-color 0.3s;
+}
+.topbar-search input:focus { border-color:var(--gold); }
+.topbar-search input::placeholder { color:var(--gray2); }
+.search-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--gray); font-size:0.9rem; }
+.topbar-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+.topbar-btn {
+  width:36px; height:36px; background:none; border:1px solid var(--border);
+  color:var(--gray); display:flex; align-items:center; justify-content:center;
+  font-size:1rem; transition:all 0.2s; position:relative;
+}
+.topbar-btn:hover { border-color:var(--gold); color:var(--gold); }
+.topbar-notif-dot {
+  position:absolute; top:6px; right:6px; width:8px; height:8px;
+  background:var(--gold); border-radius:50%; border:2px solid var(--dark2);
+}
+.topbar-profile {
+  display:flex; align-items:center; gap:10px; padding:6px 12px;
+  border:1px solid var(--border); cursor:pointer; transition:border-color 0.2s;
+}
+.topbar-profile:hover { border-color:var(--gold); }
+.topbar-profile .user-avatar { width:30px; height:30px; font-size:0.72rem; }
+.topbar-profile-name { font-size:0.78rem; font-weight:500; }
+.breadcrumb {
+  padding:12px 28px; border-bottom:1px solid var(--border2);
+  font-size:0.7rem; color:var(--gray); display:flex; align-items:center; gap:8px;
+}
+.breadcrumb .bc-sep { opacity:0.4; }
+.breadcrumb .bc-current { color:var(--gold); }
+
+/* PAGE CONTENT */
+.page-content { padding:28px; flex:1; }
+.page { display:none; }
+.page.active { display:block; animation:fadeIn 0.3s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.page-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:16px; }
+.page-title { font-family:var(--font-d); font-size:1.8rem; font-weight:300; }
+.page-title em { color:var(--gold); font-style:italic; }
+.page-subtitle { font-size:0.75rem; color:var(--gray); margin-top:4px; }
+
+/* ======= CARDS / KPI ======= */
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:16px; margin-bottom:28px; }
+.kpi-card {
+  background:var(--dark2); border:1px solid var(--border); padding:24px;
+  position:relative; overflow:hidden; transition:border-color 0.3s;
+}
+.kpi-card:hover { border-color:var(--gold-dark); }
+.kpi-card::after {
+  content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
+  background:linear-gradient(to right, var(--gold), transparent); opacity:0;
+  transition:opacity 0.3s;
+}
+.kpi-card:hover::after { opacity:1; }
+.kpi-label { font-size:0.6rem; letter-spacing:3px; text-transform:uppercase; color:var(--gray); margin-bottom:12px; font-weight:500; }
+.kpi-value { font-family:var(--font-d); font-size:2.4rem; font-weight:300; line-height:1; margin-bottom:8px; }
+.kpi-value.gold { color:var(--gold); }
+.kpi-change { font-size:0.7rem; }
+.kpi-change.up { color:var(--green); }
+.kpi-change.down { color:var(--red); }
+.kpi-icon { position:absolute; top:20px; right:20px; font-size:1.8rem; opacity:0.15; }
+
+/* CHARTS */
+.charts-grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:28px; }
+.chart-card { background:var(--dark2); border:1px solid var(--border); padding:24px; }
+.chart-title { font-size:0.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+.chart-title::before { content:''; width:20px; height:1px; background:var(--gold); }
+canvas { max-height:280px; }
+
+/* ======= TABLE ======= */
+.table-card { background:var(--dark2); border:1px solid var(--border); overflow:hidden; }
+.table-header { padding:20px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.table-title { font-size:0.72rem; letter-spacing:2px; text-transform:uppercase; color:var(--gold); font-weight:500; }
+.table-actions { display:flex; gap:10px; flex-wrap:wrap; }
+table { width:100%; border-collapse:collapse; }
+thead th { padding:12px 16px; font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); text-align:left; border-bottom:1px solid var(--border); background:var(--dark3); font-weight:600; white-space:nowrap; }
+tbody td { padding:14px 16px; font-size:0.8rem; border-bottom:1px solid var(--border2); vertical-align:middle; }
+tbody tr:hover { background:var(--dark3); }
+tbody tr:last-child td { border-bottom:none; }
+.td-actions { display:flex; gap:6px; }
+
+/* STATUS BADGES */
+.badge {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:4px 10px; font-size:0.6rem; letter-spacing:1px; text-transform:uppercase; font-weight:600; border-radius:1px;
+}
+.badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; }
+.badge-green { background:rgba(46,204,113,0.12); color:var(--green); }
+.badge-orange { background:rgba(243,156,18,0.12); color:var(--orange); }
+.badge-blue { background:rgba(52,152,219,0.12); color:var(--blue); }
+.badge-red { background:rgba(231,76,60,0.12); color:var(--red); }
+.badge-gray { background:rgba(136,136,136,0.12); color:var(--gray); }
+.badge-gold { background:var(--gold-alpha); color:var(--gold); }
+.badge-purple { background:rgba(155,89,182,0.12); color:var(--purple); }
+
+/* BUTTONS */
+.btn { padding:9px 18px; font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; font-weight:600; transition:var(--transition); display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+.btn-primary { background:var(--gold); color:var(--black); }
+.btn-primary:hover { background:var(--gold-light); }
+.btn-outline { background:none; border:1px solid var(--border); color:var(--gray); }
+.btn-outline:hover { border-color:var(--gold); color:var(--gold); }
+.btn-danger { background:none; border:1px solid rgba(231,76,60,0.3); color:var(--red); }
+.btn-danger:hover { background:rgba(231,76,60,0.1); }
+.btn-sm { padding:6px 12px; font-size:0.6rem; }
+.btn-icon { width:32px; height:32px; padding:0; justify-content:center; border:1px solid var(--border); background:none; color:var(--gray); font-size:0.85rem; }
+.btn-icon:hover { border-color:var(--gold); color:var(--gold); }
+
+/* FORM CONTROLS */
+.form-group { margin-bottom:18px; }
+.form-label { display:block; font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); margin-bottom:7px; font-weight:500; }
+.form-control {
+  width:100%; background:var(--dark3); border:1px solid var(--border);
+  color:var(--white); padding:11px 14px; font-size:0.82rem; transition:border-color 0.3s;
+}
+.form-control:focus { border-color:var(--gold); }
+.form-control::placeholder { color:var(--gray2); }
+select.form-control {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C6A75E' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 12px center; padding-right:36px;
+  -webkit-appearance:none; appearance:none;
+}
+.form-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.form-row.cols3 { grid-template-columns:1fr 1fr 1fr; }
+
+/* FILTERS */
+.filters-bar { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+.filter-select { background:var(--dark3); border:1px solid var(--border); color:var(--white); padding:8px 12px; font-size:0.72rem; font-family:var(--font-b); min-width:140px; transition:border-color 0.2s; cursor:pointer; }
+.filter-select:focus { border-color:var(--gold); }
+.search-input { background:var(--dark3); border:1px solid var(--border); color:var(--white); padding:8px 14px; font-size:0.72rem; font-family:var(--font-b); transition:border-color 0.2s; min-width:200px; }
+.search-input:focus { border-color:var(--gold); }
+.search-input::placeholder { color:var(--gray2); }
+
+/* MODAL */
+.modal-overlay {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85);
+  z-index:1000; align-items:center; justify-content:center; padding:20px;
+}
+.modal-overlay.open { display:flex; animation:fadeIn 0.2s; }
+.modal {
+  background:var(--dark2); border:1px solid var(--border); width:100%; max-width:560px;
+  max-height:90vh; overflow-y:auto; position:relative;
+}
+.modal-lg { max-width:800px; }
+.modal-header { padding:24px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.modal-title { font-family:var(--font-d); font-size:1.4rem; font-weight:300; }
+.modal-title em { color:var(--gold); font-style:italic; }
+.modal-close { background:none; border:none; color:var(--gray); font-size:1.3rem; cursor:pointer; transition:color 0.2s; }
+.modal-close:hover { color:var(--red); }
+.modal-body { padding:28px; }
+.modal-footer { padding:20px 28px; border-top:1px solid var(--border); display:flex; gap:10px; justify-content:flex-end; }
+
+/* DRAWER */
+.drawer-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:990; }
+.drawer-overlay.open { display:block; }
+.drawer {
+  position:fixed; right:-500px; top:0; bottom:0; width:480px; max-width:95vw;
+  background:var(--dark2); border-left:1px solid var(--border); z-index:995;
+  transition:right var(--transition); overflow-y:auto;
+}
+.drawer.open { right:0; }
+.drawer-header { padding:24px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.drawer-title { font-family:var(--font-d); font-size:1.4rem; font-weight:300; }
+.drawer-close { background:none; border:none; color:var(--gray); font-size:1.3rem; cursor:pointer; }
+.drawer-body { padding:28px; }
+.detail-row { display:flex; justify-content:space-between; align-items:start; padding:12px 0; border-bottom:1px solid var(--border2); font-size:0.8rem; }
+.detail-row:last-child { border-bottom:none; }
+.detail-key { color:var(--gray); font-size:0.68rem; letter-spacing:1px; text-transform:uppercase; }
+.detail-val { font-weight:500; text-align:right; }
+
+/* NOTIF PANEL */
+.notif-panel {
+  display:none; position:fixed; right:20px; top:calc(var(--topbar-h) + 10px);
+  width:360px; background:var(--dark2); border:1px solid var(--border);
+  z-index:200; box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+.notif-panel.open { display:block; animation:fadeIn 0.2s; }
+.notif-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.notif-title { font-size:0.68rem; letter-spacing:2px; text-transform:uppercase; color:var(--gold); }
+.notif-item { padding:14px 20px; border-bottom:1px solid var(--border2); display:flex; gap:12px; align-items:start; transition:background 0.2s; cursor:pointer; }
+.notif-item:hover { background:var(--dark3); }
+.notif-item.unread { border-left:2px solid var(--gold); }
+.notif-dot { width:8px; height:8px; background:var(--gold); border-radius:50%; flex-shrink:0; margin-top:5px; }
+.notif-dot.read { background:var(--gray2); }
+.notif-text { font-size:0.75rem; line-height:1.5; }
+.notif-time { font-size:0.65rem; color:var(--gray); margin-top:3px; }
+.notif-footer { padding:12px 20px; text-align:center; }
+.notif-footer a { font-size:0.7rem; color:var(--gold); }
+
+/* CALENDAR */
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.cal-head { text-align:center; padding:10px; font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gray); background:var(--dark3); }
+.cal-cell { min-height:110px; background:var(--dark3); border:1px solid var(--border2); padding:8px; position:relative; transition:background 0.2s; cursor:pointer; }
+.cal-cell:hover { background:var(--dark4); }
+.cal-cell.other-month { opacity:0.3; }
+.cal-cell.today { border-color:var(--gold); }
+.cal-date { font-size:0.72rem; color:var(--gray); margin-bottom:6px; }
+.cal-cell.today .cal-date { color:var(--gold); font-weight:700; }
+.cal-event { font-size:0.6rem; padding:2px 6px; margin-bottom:3px; border-radius:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cal-event.confirmed { background:rgba(46,204,113,0.2); color:var(--green); }
+.cal-event.pending { background:rgba(243,156,18,0.2); color:var(--orange); }
+.cal-event.done { background:rgba(52,152,219,0.2); color:var(--blue); }
+.cal-event.cancelled { background:rgba(231,76,60,0.2); color:var(--red); }
+.cal-event.noshow { background:rgba(136,136,136,0.2); color:var(--gray); }
+
+/* MINI CALENDAR NAV */
+.cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.cal-nav-btn { background:none; border:1px solid var(--border); color:var(--gray); width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; }
+.cal-nav-btn:hover { border-color:var(--gold); color:var(--gold); }
+.cal-month { font-family:var(--font-d); font-size:1.2rem; }
+.cal-view-tabs { display:flex; gap:2px; }
+.cal-view-btn { padding:6px 16px; border:1px solid var(--border); background:none; color:var(--gray); font-size:0.62rem; letter-spacing:1px; text-transform:uppercase; font-family:var(--font-b); cursor:pointer; transition:all 0.2s; }
+.cal-view-btn.active { background:var(--gold); color:var(--black); border-color:var(--gold); font-weight:700; }
+
+/* WEEK VIEW */
+.week-grid { display:grid; grid-template-columns:60px repeat(7,1fr); gap:1px; background:var(--border2); }
+.week-head { background:var(--dark3); padding:12px 8px; text-align:center; }
+.week-head-day { font-size:0.62rem; letter-spacing:1px; color:var(--gray); text-transform:uppercase; }
+.week-head-date { font-family:var(--font-d); font-size:1.5rem; font-weight:300; color:var(--white); }
+.week-head-date.today { color:var(--gold); }
+.week-hour { background:var(--dark2); padding:8px; font-size:0.62rem; color:var(--gray); text-align:right; }
+.week-cell { background:var(--dark2); min-height:60px; position:relative; border-top:1px solid var(--border2); }
+.week-event { position:absolute; left:4px; right:4px; padding:4px 6px; font-size:0.62rem; border-radius:1px; cursor:pointer; overflow:hidden; }
+
+/* CLIENT CARD */
+.client-card { background:var(--dark2); border:1px solid var(--border); padding:20px; display:flex; flex-direction:column; gap:12px; transition:border-color 0.2s; cursor:pointer; }
+.client-card:hover { border-color:var(--gold-dark); }
+.client-avatar-wrap { display:flex; align-items:center; gap:14px; }
+.client-avatar { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1rem; color:var(--black); flex-shrink:0; }
+.client-info h4 { font-size:0.9rem; font-weight:600; margin-bottom:3px; }
+.client-info p { font-size:0.72rem; color:var(--gray); }
+.client-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.client-stat { text-align:center; padding:10px; background:var(--dark3); }
+.client-stat .val { font-family:var(--font-d); font-size:1.3rem; color:var(--gold); font-weight:300; display:block; }
+.client-stat .lbl { font-size:0.55rem; letter-spacing:1px; text-transform:uppercase; color:var(--gray); }
+
+/* STAFF CARD */
+.staff-card { background:var(--dark2); border:1px solid var(--border); padding:24px; text-align:center; transition:border-color 0.3s; }
+.staff-card:hover { border-color:var(--gold-dark); }
+.staff-avatar { width:64px; height:64px; border-radius:50%; margin:0 auto 14px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:700; color:var(--black); }
+.staff-name { font-family:var(--font-d); font-size:1.1rem; font-weight:400; margin-bottom:4px; }
+.staff-role { font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-bottom:12px; }
+.staff-specialties { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-bottom:16px; }
+.specialty-tag { padding:3px 10px; background:var(--dark3); border:1px solid var(--border); font-size:0.6rem; color:var(--gray); }
+.staff-stat-row { display:flex; justify-content:space-around; border-top:1px solid var(--border); padding-top:16px; }
+.staff-stat .val { font-family:var(--font-d); font-size:1.4rem; color:var(--gold); font-weight:300; display:block; }
+.staff-stat .lbl { font-size:0.55rem; color:var(--gray); text-transform:uppercase; letter-spacing:1px; }
+
+/* SERVICE CARD */
+.service-mgmt-card { background:var(--dark2); border:1px solid var(--border); padding:22px; display:flex; flex-direction:column; gap:12px; transition:border-color 0.2s; }
+.service-mgmt-card:hover { border-color:var(--gold-dark); }
+.service-mgmt-header { display:flex; align-items:start; justify-content:space-between; }
+.service-mgmt-name { font-family:var(--font-d); font-size:1.1rem; font-weight:400; }
+.service-mgmt-cat { font-size:0.6rem; letter-spacing:2px; text-transform:uppercase; color:var(--gold); margin-top:3px; }
+.service-toggle { display:flex; align-items:center; gap:8px; }
+.toggle { position:relative; width:36px; height:20px; }
+.toggle input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; cursor:pointer; inset:0; background:var(--dark4);
+  border:1px solid var(--border); transition:0.3s;
+}
+.toggle-slider::before { content:''; position:absolute; width:14px; height:14px; left:2px; bottom:2px; background:var(--gray); transition:0.3s; }
+.toggle input:checked + .toggle-slider { background:var(--gold-alpha); border-color:var(--gold); }
+.toggle input:checked + .toggle-slider::before { transform:translateX(16px); background:var(--gold); }
+.service-mgmt-meta { display:flex; gap:16px; font-size:0.75rem; color:var(--gray); }
+.service-meta-item { display:flex; align-items:center; gap:6px; }
+
+/* PAYMENT */
+.payment-card { background:var(--dark2); border:1px solid var(--border); padding:20px; }
+.payment-method-btns { display:flex; gap:8px; flex-wrap:wrap; }
+.pm-btn { padding:8px 16px; border:1px solid var(--border); background:none; color:var(--gray); font-size:0.68rem; font-family:var(--font-b); cursor:pointer; transition:all 0.2s; }
+.pm-btn.active { border-color:var(--gold); color:var(--gold); background:var(--gold-alpha); }
+
+/* PROMO CARD */
+.promo-card { background:var(--dark2); border:1px solid var(--border); padding:22px; display:flex; flex-direction:column; gap:12px; }
+.promo-code { font-family:var(--font-d); font-size:1.3rem; letter-spacing:3px; color:var(--gold); font-weight:400; }
+.promo-meta { display:flex; gap:16px; font-size:0.72rem; color:var(--gray); flex-wrap:wrap; }
+
+/* ACTIVITY LOG */
+.log-item { display:flex; gap:14px; padding:14px 0; border-bottom:1px solid var(--border2); }
+.log-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:5px; }
+.log-content { flex:1; }
+.log-action { font-size:0.78rem; line-height:1.5; }
+.log-meta { font-size:0.65rem; color:var(--gray); margin-top:3px; }
+
+/* STAR RATING */
+.stars { color:var(--gold); letter-spacing:2px; }
+.stars.gray { color:var(--gray2); }
+
+/* SETTINGS */
+.settings-section { background:var(--dark2); border:1px solid var(--border); padding:28px; margin-bottom:20px; }
+.settings-title { font-family:var(--font-d); font-size:1.1rem; font-weight:300; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.settings-title em { color:var(--gold); }
+
+/* CONFIRM DIALOG */
+.confirm-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:2000; align-items:center; justify-content:center; }
+.confirm-overlay.open { display:flex; }
+.confirm-box { background:var(--dark2); border:1px solid var(--border); padding:40px; text-align:center; max-width:400px; width:90%; }
+.confirm-icon { font-size:2.5rem; margin-bottom:16px; }
+.confirm-title { font-family:var(--font-d); font-size:1.4rem; font-weight:300; margin-bottom:8px; }
+.confirm-sub { font-size:0.78rem; color:var(--gray); margin-bottom:28px; line-height:1.6; }
+.confirm-btns { display:flex; gap:12px; justify-content:center; }
+
+/* EMPTY STATE */
+.empty-state { text-align:center; padding:60px 20px; }
+.empty-icon { font-size:3rem; margin-bottom:16px; opacity:0.3; }
+.empty-text { font-size:0.82rem; color:var(--gray); }
+
+/* DARK/LIGHT TOGGLE */
+body.light-mode {
+  --black:#F0EDE8; --dark:#E8E4DE; --dark2:#FFFFFF; --dark3:#F5F2EC; --dark4:#EDE9E3;
+  --white:#1A1A1A; --gray:#666; --gray2:#999; --gray3:#BBB;
+  --border:rgba(198,167,94,0.2); --border2:rgba(0,0,0,0.06);
+}
+
+/* RESPONSIVE */
+@media (max-width:1024px) {
+  .charts-grid { grid-template-columns:1fr; }
+}
+@media (max-width:768px) {
+  .sidebar { transform:translateX(-100%); }
+  .sidebar.mobile-open { transform:translateX(0); box-shadow:20px 0 60px rgba(0,0,0,0.8); }
+  .main-wrap { margin-left:0 !important; }
+  .page-content { padding:16px; }
+  .kpi-grid { grid-template-columns:1fr 1fr; }
+  .form-row { grid-template-columns:1fr; }
+  .topbar { padding:0 16px; }
+  .topbar-profile-name { display:none; }
+  .cal-grid { grid-template-columns:repeat(7,1fr); }
+  .cal-cell { min-height:60px; }
+  .drawer { width:100%; }
+  .filters-bar { gap:8px; }
+  .filter-select, .search-input { min-width:0; flex:1; }
+  .week-grid { grid-template-columns:40px repeat(3,1fr); }
+  .table-card { overflow-x:auto; }
+}
+@media (max-width:480px) {
+  .kpi-grid { grid-template-columns:1fr; }
+  .auth-card { padding:32px 24px; }
+  .auth-roles { grid-template-columns:1fr 1fr 1fr; }
+}
+
+/* PRINT */
+@media print {
+  .sidebar, .topbar, .breadcrumb, .table-actions, .td-actions, .btn { display:none !important; }
+  .main-wrap { margin:0 !important; }
+  table { font-size:11px; }
+}
+
+/* ANIMATIONS */
+.skeleton {
+  background:linear-gradient(90deg, var(--dark3) 25%, var(--dark4) 50%, var(--dark3) 75%);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;
+}
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+.fade-in { animation:fadeIn 0.4s ease; }
+</style>
+</head>
+<body>
+
+<!-- ======= AUTH SCREEN ======= -->
+<div id="authScreen">
+  <div class="auth-wrap">
+    <div class="auth-logo">Studio <span>Élégance</span></div>
+    <div class="auth-tagline">Gestion & Administration</div>
+    <div class="auth-card">
+      <h2 class="auth-title">Connexion <em>sécurisée</em></h2>
+      <div style="margin-bottom:20px">
+        <div class="form-label" style="margin-bottom:10px">Sélectionner votre rôle</div>
+        <div class="auth-roles">
+          <div class="role-card active" data-role="admin">
+            <div class="role-icon">👑</div>
+            <div class="role-name">Admin</div>
+          </div>
+          <div class="role-card" data-role="staff">
+            <div class="role-icon">✂️</div>
+            <div class="role-name">Staff</div>
+          </div>
+          <div class="role-card" data-role="reception">
+            <div class="role-icon">🗓️</div>
+            <div class="role-name">Réception</div>
+          </div>
+        </div>
+      </div>
+      <div class="auth-field">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="admin@studio-elegance.ma" value="admin@studio-elegance.ma">
+      </div>
+      <div class="auth-field">
+        <label>Mot de passe</label>
+        <input type="password" id="loginPwd" placeholder="••••••••" value="elegance2025">
+      </div>
+      <button class="btn-auth" onclick="login()">Se connecter</button>
+      <div class="auth-hint">
+        <span id="loginHint">Demo : admin / staff / reception — mdp: elegance2025</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= APP ======= -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-dot"></div>
+      Studio <span>Élégance</span>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-avatar" id="sidebarAvatar">AD</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebarName">Admin</div>
+        <div class="user-role" id="sidebarRole">Administrateur</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav">
+      <!-- injected by JS -->
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">🚪 Se déconnecter</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrap" id="mainWrap">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <button class="topbar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-search">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Rechercher un client, service, RDV..." oninput="globalSearch(this.value)">
+      </div>
+      <div class="topbar-right">
+        <button class="topbar-btn" onclick="toggleDarkMode()" title="Mode clair/sombre">🌙</button>
+        <button class="topbar-btn" onclick="toggleNotifs()" id="notifBtn">
+          🔔
+          <div class="topbar-notif-dot" id="notifDot"></div>
+        </button>
+        <div class="topbar-profile" onclick="navigate('parametres')">
+          <div class="user-avatar" id="topbarAvatar" style="width:30px;height:30px;font-size:0.72rem">AD</div>
+          <span class="topbar-profile-name" id="topbarName">Admin</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb" id="breadcrumb">
+      <span>🏠 Studio Élégance</span>
+      <span class="bc-sep">›</span>
+      <span class="bc-current" id="bcCurrent">Vue d'ensemble</span>
+    </div>
+
+    <!-- PAGES -->
+    <div class="page-content">
+
+      <!-- ===== OVERVIEW ===== -->
+      <div class="page active" id="page-overview">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Vue d'<em>ensemble</em></div>
+            <div class="page-subtitle" id="overviewDate"></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="exportData()">📥 Exporter</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modalNewAppt')">+ Nouveau RDV</button>
+          </div>
+        </div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <div class="chart-title">Rendez-vous (30 derniers jours)</div>
+            <canvas id="chartLine"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Services les plus réservés</div>
+            <canvas id="chartDoughnut"></canvas>
+          </div>
+        </div>
+        <div class="charts-grid" style="grid-template-columns:1fr 1fr;margin-bottom:28px">
+          <div class="chart-card">
+            <div class="chart-title">Performance par coiffeur</div>
+            <canvas id="chartBar"></canvas>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Revenus mensuels (MAD)</div>
+            <canvas id="chartRevenue"></canvas>
+          </div>
+        </div>
+        <!-- Todo section -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px">
+          <div class="table-card">
+            <div class="table-header">
+              <div class="table-title">⏳ À confirmer</div>
+              <span class="badge badge-orange" id="pendingCount">3</span>
+            </div>
+            <div id="todoConfirm" style="padding:0 16px"></div>
+          </div>
+          <div class="table-card">
+            <div class="table-header">
+              <div class="table-title">❌ Annulations récentes</div>
+            </div>
+            <div id="todoCancelled" style="padding:0 16px"></div>
+          </div>
+          <div class="table-card">
+            <div class="table-header">
+              <div class="table-title">⭐ Avis récents</div>
+            </div>
+            <div id="todoReviews" style="padding:0 16px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CALENDAR ===== -->
+      <div class="page" id="page-calendrier">
+        <div class="page-header">
+          <div><div class="page-title">Planning <em>Calendrier</em></div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div class="cal-view-tabs">
+              <button class="cal-view-btn active" data-view="month" onclick="setCalView('month',this)">Mois</button>
+              <button class="cal-view-btn" data-view="week" onclick="setCalView('week',this)">Semaine</button>
+              <button class="cal-view-btn" data-view="day" onclick="setCalView('day',this)">Jour</button>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modalNewAppt')">+ RDV</button>
+          </div>
+        </div>
+        <div class="table-card" style="margin-bottom:16px">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+            <div class="cal-nav" style="margin-bottom:0;flex:1">
+              <button class="cal-nav-btn" onclick="calPrev()">‹</button>
+              <span class="cal-month" id="calTitle"></span>
+              <button class="cal-nav-btn" onclick="calNext()">›</button>
+            </div>
+            <select class="filter-select" onchange="filterCalStaff(this.value)">
+              <option value="">Tous les employés</option>
+              <option>Karim Benali</option><option>Youssef Idrissi</option>
+              <option>Salma Ouali</option><option>Nadia Cherkaoui</option>
+            </select>
+            <select class="filter-select" onchange="filterCalStatus(this.value)">
+              <option value="">Tous statuts</option>
+              <option value="confirmed">Confirmé</option><option value="pending">En attente</option>
+              <option value="done">Terminé</option><option value="cancelled">Annulé</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="goToday()">Aujourd'hui</button>
+          </div>
+        </div>
+        <div id="calContainer"></div>
+        <div style="display:flex;gap:16px;margin-top:16px;flex-wrap:wrap">
+          <span class="badge badge-green">Confirmé</span>
+          <span class="badge badge-orange">En attente</span>
+          <span class="badge badge-blue">Terminé</span>
+          <span class="badge badge-red">Annulé</span>
+          <span class="badge badge-gray">No-show</span>
+        </div>
+      </div>
+
+      <!-- ===== APPOINTMENTS ===== -->
+      <div class="page" id="page-rendez-vous">
+        <div class="page-header">
+          <div><div class="page-title">Gestion des <em>Rendez-vous</em></div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="openModal('modalNewAppt')">+ Nouveau RDV</button>
+          </div>
+        </div>
+        <div class="filters-bar">
+          <input type="text" class="search-input" placeholder="🔍 Nom, téléphone, service..." oninput="filterAppts(this.value)">
+          <select class="filter-select" onchange="filterApptStatus(this.value)">
+            <option value="">Tous statuts</option>
+            <option value="confirmed">Confirmé</option><option value="pending">En attente</option>
+            <option value="done">Terminé</option><option value="cancelled">Annulé</option><option value="noshow">No-show</option>
+          </select>
+          <select class="filter-select" onchange="filterApptStaff(this.value)">
+            <option value="">Tous employés</option>
+            <option>Karim Benali</option><option>Youssef Idrissi</option>
+            <option>Salma Ouali</option><option>Nadia Cherkaoui</option>
+          </select>
+          <input type="date" class="filter-select" onchange="filterApptDate(this.value)" style="color:var(--gray)">
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">📋 Liste des rendez-vous</div>
+            <div class="table-actions">
+              <span id="apptCount" style="font-size:0.72rem;color:var(--gray)"></span>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table id="apptTable">
+              <thead><tr>
+                <th>Date / Heure</th><th>Client</th><th>Service</th><th>Employé</th>
+                <th>Durée</th><th>Prix</th><th>Statut</th><th>Paiement</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="apptTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CLIENTS ===== -->
+      <div class="page" id="page-clients">
+        <div class="page-header">
+          <div><div class="page-title">CRM <em>Clients</em></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalNewClient')">+ Nouveau client</button>
+        </div>
+        <div class="filters-bar">
+          <input type="text" class="search-input" placeholder="🔍 Nom, téléphone..." oninput="filterClients(this.value)">
+          <select class="filter-select" onchange="filterClientTag(this.value)">
+            <option value="">Tous les tags</option>
+            <option value="VIP">VIP</option><option value="Régulier">Régulier</option><option value="Nouveau">Nouveau</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="clientViewToggle" onclick="toggleClientView()">📊 Tableau</button>
+        </div>
+        <div id="clientsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px"></div>
+        <div id="clientsTable" style="display:none">
+          <div class="table-card">
+            <div style="overflow-x:auto">
+              <table>
+                <thead><tr><th>Client</th><th>Téléphone</th><th>Visites</th><th>Dépenses</th><th>Dernière visite</th><th>Tag</th><th>Actions</th></tr></thead>
+                <tbody id="clientTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SERVICES ===== -->
+      <div class="page" id="page-services">
+        <div class="page-header">
+          <div><div class="page-title">Services & <em>Tarifs</em></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalNewService')">+ Nouveau service</button>
+        </div>
+        <div class="filters-bar">
+          <select class="filter-select" onchange="filterServCat(this.value)">
+            <option value="">Toutes catégories</option>
+            <option>Homme</option><option>Femme</option><option>Barbe</option><option>Soins</option>
+          </select>
+        </div>
+        <div id="servicesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px"></div>
+      </div>
+
+      <!-- ===== EQUIPE ===== -->
+      <div class="page" id="page-equipe">
+        <div class="page-header">
+          <div><div class="page-title">Mon <em>Équipe</em></div></div>
+          <button class="btn btn-primary btn-sm" id="btnAddStaff" onclick="openModal('modalNewStaff')">+ Ajouter employé</button>
+        </div>
+        <div id="staffGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px"></div>
+      </div>
+
+      <!-- ===== MY PLANNING (STAFF) ===== -->
+      <div class="page" id="page-mon-planning">
+        <div class="page-header">
+          <div><div class="page-title">Mon <em>Planning</em></div></div>
+          <button class="btn btn-outline btn-sm" onclick="openModal('modalBlockSlot')">🚫 Bloquer créneau</button>
+        </div>
+        <div id="myPlanningContainer"></div>
+      </div>
+
+      <!-- ===== PAIEMENTS ===== -->
+      <div class="page" id="page-paiements">
+        <div class="page-header">
+          <div><div class="page-title">Paiements & <em>Facturation</em></div></div>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 Exporter rapport</button>
+        </div>
+        <div class="kpi-grid" id="payKpiGrid"></div>
+        <div class="filters-bar">
+          <select class="filter-select" onchange="filterPayPeriod(this.value)">
+            <option>Aujourd'hui</option><option>Cette semaine</option><option selected>Ce mois</option><option>Ce trimestre</option>
+          </select>
+          <select class="filter-select">
+            <option value="">Toutes méthodes</option>
+            <option>Cash</option><option>Carte</option><option>Virement</option>
+          </select>
+          <select class="filter-select">
+            <option value="">Tous statuts</option>
+            <option>Payé</option><option>Non payé</option>
+          </select>
+        </div>
+        <div class="table-card">
+          <div class="table-header"><div class="table-title">💳 Transactions</div></div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead><tr><th>Date</th><th>Client</th><th>Service</th><th>Montant</th><th>Méthode</th><th>Statut</th><th>Actions</th></tr></thead>
+              <tbody id="payTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PROMOTIONS ===== -->
+      <div class="page" id="page-promotions">
+        <div class="page-header">
+          <div><div class="page-title">Promotions & <em>Codes Promo</em></div></div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modalNewPromo')">+ Créer promo</button>
+        </div>
+        <div id="promosGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px"></div>
+      </div>
+
+      <!-- ===== AVIS ===== -->
+      <div class="page" id="page-avis">
+        <div class="page-header">
+          <div><div class="page-title">Avis & <em>Feedback</em></div></div>
+        </div>
+        <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)" id="reviewKpiGrid"></div>
+        <div id="reviewsList" style="display:flex;flex-direction:column;gap:12px;margin-top:20px"></div>
+      </div>
+
+      <!-- ===== PARAMETRES ===== -->
+      <div class="page" id="page-parametres">
+        <div class="page-header">
+          <div><div class="page-title">Paramètres <em>Salon</em></div></div>
+          <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 Sauvegarder</button>
+        </div>
+        <div id="settingsContent"></div>
+      </div>
+
+      <!-- ===== JOURNAL ===== -->
+      <div class="page" id="page-journal">
+        <div class="page-header">
+          <div><div class="page-title">Journal <em>d'Activité</em></div></div>
+        </div>
+        <div class="table-card">
+          <div style="padding:20px 24px;border-bottom:1px solid var(--border)">
+            <div class="filters-bar" style="margin-bottom:0">
+              <select class="filter-select"><option>Toutes actions</option><option>Connexions</option><option>Modifications</option><option>Suppressions</option></select>
+              <select class="filter-select"><option>Tous utilisateurs</option><option>Admin</option><option>Karim</option><option>Salma</option></select>
+              <input type="date" class="filter-select">
+            </div>
+          </div>
+          <div id="activityLog" style="padding:0 24px"></div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-wrap -->
+</div><!-- /app -->
+
+<!-- NOTIFICATIONS PANEL -->
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-header">
+    <span class="notif-title">🔔 Notifications</span>
+    <button onclick="markAllRead()" style="background:none;border:none;color:var(--gold);font-size:0.65rem;cursor:pointer;letter-spacing:1px;text-transform:uppercase">Tout lire</button>
+  </div>
+  <div id="notifList"></div>
+  <div class="notif-footer"><a href="#" onclick="navigate('journal')">Voir tout le journal ›</a></div>
+</div>
+
+<!-- ===== MODALS ===== -->
+<!-- New Appointment -->
+<div class="modal-overlay" id="modalNewAppt">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <div class="modal-title">Nouveau <em>Rendez-vous</em></div>
+      <button class="modal-close" onclick="closeModal('modalNewAppt')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Client</label>
+          <select class="form-control" id="apptClient">
+            <option>Amine Moussaoui</option><option>Fatima Benkirane</option>
+            <option>Yassine Hamdaoui</option><option>Nour Alaoui</option><option>Rachid Tazi</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Service</label>
+          <select class="form-control" id="apptService">
+            <option>Coupe Classique – 120 MAD</option>
+            <option>Coupe + Barbe – 200 MAD</option>
+            <option>Rasage Traditionnel – 150 MAD</option>
+            <option>Coupe + Brushing – 250 MAD</option>
+            <option>Coloration – dès 400 MAD</option>
+            <option>Soin Capillaire – 200 MAD</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Employé</label>
+          <select class="form-control" id="apptStaff">
+            <option>Karim Benali</option><option>Youssef Idrissi</option>
+            <option>Salma Ouali</option><option>Nadia Cherkaoui</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Statut</label>
+          <select class="form-control" id="apptStatus">
+            <option value="confirmed">Confirmé</option>
+            <option value="pending">En attente</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-control" id="apptDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Heure</label>
+          <select class="form-control" id="apptTime">
+            <option>09:00</option><option>09:30</option><option>10:00</option><option>10:30</option>
+            <option>11:00</option><option>11:30</option><option>14:00</option><option>14:30</option>
+            <option>15:00</option><option>15:30</option><option>16:00</option><option>16:30</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes internes</label>
+        <textarea class="form-control" rows="2" placeholder="Préférences client, remarques..."></textarea>
+      </div>
+      <div style="background:var(--gold-alpha);border:1px solid var(--border);padding:14px;font-size:0.75rem;color:var(--gray);margin-top:8px">
+        💡 Un SMS de confirmation sera automatiquement envoyé au client.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNewAppt')">Annuler</button>
+      <button class="btn btn-primary" onclick="createAppt()">Créer le rendez-vous ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Client -->
+<div class="modal-overlay" id="modalNewClient">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouveau <em>Client</em></div>
+      <button class="modal-close" onclick="closeModal('modalNewClient')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prénom</label><input class="form-control" placeholder="Prénom"></div>
+        <div class="form-group"><label class="form-label">Nom</label><input class="form-control" placeholder="Nom"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control" placeholder="+212 6 XX XX XX XX" type="tel"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" placeholder="client@email.com" type="email"></div>
+      <div class="form-group">
+        <label class="form-label">Tag</label>
+        <select class="form-control">
+          <option>Nouveau</option><option>Régulier</option><option>VIP</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Notes / Préférences</label><textarea class="form-control" rows="2" placeholder="Ex: coupe courte, barbe dégradée..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNewClient')">Annuler</button>
+      <button class="btn btn-primary" onclick="createClient()">Créer le client ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Service -->
+<div class="modal-overlay" id="modalNewService">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouveau <em>Service</em></div>
+      <button class="modal-close" onclick="closeModal('modalNewService')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nom du service</label><input class="form-control" placeholder="Ex: Coupe Classique"></div>
+        <div class="form-group">
+          <label class="form-label">Catégorie</label>
+          <select class="form-control"><option>Homme</option><option>Femme</option><option>Barbe</option><option>Soins</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prix (MAD)</label><input class="form-control" type="number" placeholder="120"></div>
+        <div class="form-group"><label class="form-label">Durée (min)</label><input class="form-control" type="number" placeholder="30"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" rows="2" placeholder="Description du service..."></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prix promo (MAD, optionnel)</label><input class="form-control" type="number" placeholder=""></div>
+        <div class="form-group"><label class="form-label">Ordre d'affichage</label><input class="form-control" type="number" placeholder="1"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNewService')">Annuler</button>
+      <button class="btn btn-primary" onclick="addService()">Créer le service ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Staff -->
+<div class="modal-overlay" id="modalNewStaff">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouvel <em>Employé</em></div>
+      <button class="modal-close" onclick="closeModal('modalNewStaff')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Prénom & Nom</label><input class="form-control" placeholder="Nom complet"></div>
+        <div class="form-group">
+          <label class="form-label">Rôle</label>
+          <select class="form-control"><option>Barbier</option><option>Coiffeur</option><option>Coloriste</option><option>Réception</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" type="email" placeholder="employe@studio-elegance.ma"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control" placeholder="+212 6 XX XX XX XX"></div>
+        <div class="form-group"><label class="form-label">Commission (%)</label><input class="form-control" type="number" placeholder="15"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Spécialités (séparées par virgule)</label><input class="form-control" placeholder="Coupe moderne, Barbe, Rasage..."></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNewStaff')">Annuler</button>
+      <button class="btn btn-primary" onclick="addStaff()">Ajouter l'employé ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Promo -->
+<div class="modal-overlay" id="modalNewPromo">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Nouvelle <em>Promotion</em></div>
+      <button class="modal-close" onclick="closeModal('modalNewPromo')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Code promo</label><input class="form-control" placeholder="EX: SUMMER25" style="text-transform:uppercase"></div>
+        <div class="form-group">
+          <label class="form-label">Type de réduction</label>
+          <select class="form-control"><option>Pourcentage (%)</option><option>Montant fixe (MAD)</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Valeur</label><input class="form-control" type="number" placeholder="20"></div>
+        <div class="form-group"><label class="form-label">Usage maximum</label><input class="form-control" type="number" placeholder="100"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date début</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Date fin</label><input class="form-control" type="date"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Montant minimum (MAD)</label><input class="form-control" type="number" placeholder="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalNewPromo')">Annuler</button>
+      <button class="btn btn-primary" onclick="addPromo()">Créer le code ✦</button>
+    </div>
+  </div>
+</div>
+
+<!-- Block Slot -->
+<div class="modal-overlay" id="modalBlockSlot">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🚫 Bloquer un <em>Créneau</em></div>
+      <button class="modal-close" onclick="closeModal('modalBlockSlot')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Raison</label><input class="form-control" placeholder="Congé, formation, absence..."></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Date début</label><input class="form-control" type="date"></div>
+        <div class="form-group"><label class="form-label">Date fin</label><input class="form-control" type="date"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Heure début</label><input class="form-control" type="time" value="09:00"></div>
+        <div class="form-group"><label class="form-label">Heure fin</label><input class="form-control" type="time" value="18:00"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('modalBlockSlot')">Annuler</button>
+      <button class="btn btn-primary" onclick="blockSlot()">Confirmer le blocage</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appointment Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="apptDrawer">
+  <div class="drawer-header">
+    <div class="drawer-title" id="drawerTitle">Détails RDV</div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay" id="confirmDialog">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <div class="confirm-title" id="confirmTitle">Confirmer l'action</div>
+    <div class="confirm-sub" id="confirmSub"></div>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="closeConfirm()">Annuler</button>
+      <button class="btn btn-danger" id="confirmOkBtn">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ======= DATA =======
+const DATA = {
+  currentUser: null,
+  appointments: [
+    {id:1, date:'2025-02-22', time:'09:00', client:'Amine Moussaoui', phone:'0612345678', service:'Coupe Classique', staff:'Karim Benali', duration:30, price:120, status:'confirmed', paid:true, method:'Cash'},
+    {id:2, date:'2025-02-22', time:'10:00', client:'Rachid Tazi', phone:'0623456789', service:'Coupe + Barbe', staff:'Karim Benali', duration:45, price:200, status:'pending', paid:false, method:''},
+    {id:3, date:'2025-02-22', time:'10:30', client:'Fatima Benkirane', phone:'0634567890', service:'Coupe + Brushing', staff:'Salma Ouali', duration:60, price:250, status:'confirmed', paid:true, method:'Carte'},
+    {id:4, date:'2025-02-22', time:'14:00', client:'Yassine Hamdaoui', phone:'0645678901', service:'Rasage Traditionnel', staff:'Karim Benali', duration:30, price:150, status:'done', paid:true, method:'Cash'},
+    {id:5, date:'2025-02-22', time:'14:30', client:'Nour Alaoui', phone:'0656789012', service:'Coloration', staff:'Nadia Cherkaoui', duration:90, price:450, status:'confirmed', paid:false, method:''},
+    {id:6, date:'2025-02-21', time:'09:30', client:'Hassan Benali', phone:'0667890123', service:'Coupe Classique', staff:'Youssef Idrissi', duration:30, price:120, status:'done', paid:true, method:'Cash'},
+    {id:7, date:'2025-02-21', time:'11:00', client:'Meryem Tazi', phone:'0678901234', service:'Soin Capillaire', staff:'Salma Ouali', duration:50, price:200, status:'cancelled', paid:false, method:''},
+    {id:8, date:'2025-02-23', time:'10:00', client:'Omar Idrissi', phone:'0689012345', service:'Coupe + Barbe', staff:'Karim Benali', duration:45, price:200, status:'pending', paid:false, method:''},
+    {id:9, date:'2025-02-23', time:'15:00', client:'Saadia Chraibi', phone:'0690123456', service:'Coupe + Brushing', staff:'Salma Ouali', duration:60, price:250, status:'confirmed', paid:true, method:'Virement'},
+    {id:10, date:'2025-02-20', time:'09:00', client:'Mehdi Fassi', phone:'0601234567', service:'Coupe Classique', staff:'Youssef Idrissi', duration:30, price:120, status:'noshow', paid:false, method:''},
+  ],
+  clients: [
+    {id:1, name:'Amine Moussaoui', phone:'0612345678', email:'amine@mail.com', visits:12, spent:2100, lastVisit:'22 Fév 2025', tag:'VIP', note:'Coupe courte, dégradé', color:'#C6A75E'},
+    {id:2, name:'Fatima Benkirane', phone:'0634567890', email:'fatima@mail.com', visits:8, spent:1800, lastVisit:'22 Fév 2025', tag:'Régulier', note:'Brushing chaque visite', color:'#9B59B6'},
+    {id:3, name:'Yassine Hamdaoui', phone:'0645678901', email:'yassine@mail.com', visits:5, spent:750, lastVisit:'21 Fév 2025', tag:'Régulier', note:'Rasage traditionnel préféré', color:'#3498DB'},
+    {id:4, name:'Nour Alaoui', phone:'0656789012', email:'nour@mail.com', visits:3, spent:1050, lastVisit:'22 Fév 2025', tag:'Nouveau', note:'Coloration méchée', color:'#2ECC71'},
+    {id:5, name:'Rachid Tazi', phone:'0623456789', email:'rachid@mail.com', visits:20, spent:3800, lastVisit:'22 Fév 2025', tag:'VIP', note:'Client depuis l\'ouverture', color:'#E74C3C'},
+    {id:6, name:'Meryem Tazi', phone:'0678901234', email:'meryem@mail.com', visits:6, spent:1200, lastVisit:'20 Fév 2025', tag:'Régulier', note:'Préfère Salma', color:'#F39C12'},
+    {id:7, name:'Omar Idrissi', phone:'0689012345', email:'omar@mail.com', visits:2, spent:400, lastVisit:'23 Fév 2025', tag:'Nouveau', note:'', color:'#1ABC9C'},
+    {id:8, name:'Saadia Chraibi', phone:'0690123456', email:'saadia@mail.com', visits:15, spent:2700, lastVisit:'23 Fév 2025', tag:'VIP', note:'Lissage brésilien annuel', color:'#E91E63'},
+  ],
+  services: [
+    {id:1, name:'Coupe Classique', cat:'Homme', price:120, promo:null, duration:30, desc:'Coupe traditionnelle ou moderne', active:true, icon:'✂️', bookings:45},
+    {id:2, name:'Coupe + Barbe', cat:'Homme', price:200, promo:null, duration:45, desc:'Coupe + mise en forme barbe', active:true, icon:'🪒', bookings:38},
+    {id:3, name:'Rasage Traditionnel', cat:'Barbe', price:150, promo:null, duration:30, desc:'Rasage au couteau droit', active:true, icon:'🔪', bookings:22},
+    {id:4, name:'Soin Cuir Chevelu', cat:'Soins', price:180, promo:null, duration:40, desc:'Traitement nourrissant', active:true, icon:'💆‍♂️', bookings:15},
+    {id:5, name:'Coupe + Brushing', cat:'Femme', price:250, promo:null, duration:60, desc:'Coupe + brushing professionnel', active:true, icon:'💇‍♀️', bookings:31},
+    {id:6, name:'Coloration', cat:'Femme', price:400, promo:350, duration:90, desc:'Coloration / balayage', active:true, icon:'🎨', bookings:19},
+    {id:7, name:'Soin Capillaire', cat:'Soins', price:200, promo:null, duration:50, desc:'Masque nutritif', active:true, icon:'🌸', bookings:12},
+    {id:8, name:'Lissage Brésilien', cat:'Femme', price:600, promo:null, duration:120, desc:'Lissage longue durée', active:false, icon:'✨', bookings:8},
+  ],
+  staff: [
+    {id:1, name:'Karim Benali', role:'Maître Barbier', email:'karim@studio-elegance.ma', phone:'0611000001', specialties:['Rasage','Barbe','Coupe homme'], color:'#C6A75E', rdv:48, revenue:8200, rating:4.9, commission:20},
+    {id:2, name:'Youssef Idrissi', role:'Coiffeur Senior', email:'youssef@studio-elegance.ma', phone:'0611000002', specialties:['Coupe moderne','Dégradé','Soin'], color:'#3498DB', rdv:36, revenue:5800, rating:4.7, commission:18},
+    {id:3, name:'Salma Ouali', role:'Styliste Expert', email:'salma@studio-elegance.ma', phone:'0611000003', specialties:['Coiffure femme','Brushing','Lissage'], color:'#9B59B6', rdv:42, revenue:7200, rating:4.8, commission:18},
+    {id:4, name:'Nadia Cherkaoui', role:'Coloriste', email:'nadia@studio-elegance.ma', phone:'0611000004', specialties:['Coloration','Balayage','Mèches'], color:'#E91E63', rdv:28, revenue:9100, rating:4.9, commission:22},
+  ],
+  promos: [
+    {id:1, code:'SUMMER25', type:'%', value:25, min:150, uses:12, maxUses:50, start:'2025-02-01', end:'2025-03-31', active:true},
+    {id:2, code:'BIENVENUE', type:'MAD', value:50, min:0, uses:34, maxUses:100, start:'2025-01-01', end:'2025-12-31', active:true},
+    {id:3, code:'VIP100', type:'MAD', value:100, min:500, uses:5, maxUses:20, start:'2025-02-01', end:'2025-02-28', active:false},
+  ],
+  reviews: [
+    {id:1, client:'Amine Moussaoui', rating:5, text:'Karim est un artiste ! Le meilleur rasage de Fès.', date:'20 Fév 2025', status:'new', staff:'Karim Benali'},
+    {id:2, client:'Fatima Benkirane', rating:5, text:'Salma fait un travail magnifique, très professionnel.', date:'19 Fév 2025', status:'treated', staff:'Salma Ouali'},
+    {id:3, client:'Yassine Hamdaoui', rating:4, text:'Super expérience, salon très propre. Hâte de revenir.', date:'18 Fév 2025', status:'new', staff:'Karim Benali'},
+    {id:4, client:'Nour Alaoui', rating:5, text:'Nadia a parfaitement réalisé ma coloration, exactement ce que je voulais.', date:'17 Fév 2025', status:'treated', staff:'Nadia Cherkaoui'},
+    {id:5, client:'Rachid Tazi', rating:5, text:'Fidèle depuis l\'ouverture et toujours aussi satisfait !', date:'15 Fév 2025', status:'new', staff:'Karim Benali'},
+  ],
+  notifications: [
+    {id:1, text:'Nouveau RDV – Amine Moussaoui – 22 Fév 09h00', time:'Il y a 5 min', read:false, icon:'📅'},
+    {id:2, text:'Annulation – Meryem Tazi – 21 Fév 11h00', time:'Il y a 2h', read:false, icon:'❌'},
+    {id:3, text:'Paiement reçu – 250 MAD – Fatima Benkirane', time:'Il y a 3h', read:true, icon:'💳'},
+    {id:4, text:'Nouvel avis 5★ – Amine Moussaoui', time:'Il y a 4h', read:true, icon:'⭐'},
+    {id:5, text:'Rappel RDV dans 2h – Rachid Tazi', time:'Il y a 6h', read:true, icon:'⏰'},
+  ],
+  activityLog: [
+    {action:'Connexion admin', user:'Admin', time:'22 Fév 2025 08:45', color:'#3498DB', icon:'🔐'},
+    {action:'RDV #5 confirmé pour Nour Alaoui', user:'Admin', time:'22 Fév 2025 09:12', color:'#2ECC71', icon:'✅'},
+    {action:'Service Lissage Brésilien désactivé', user:'Admin', time:'22 Fév 2025 09:30', color:'#F39C12', icon:'⚙️'},
+    {action:'Nouveau client – Omar Idrissi créé', user:'Réception', time:'22 Fév 2025 10:00', color:'#9B59B6', icon:'👤'},
+    {action:'RDV #7 annulé – Meryem Tazi', user:'Admin', time:'21 Fév 2025 10:45', color:'#E74C3C', icon:'❌'},
+    {action:'Code promo VIP100 désactivé', user:'Admin', time:'21 Fév 2025 11:30', color:'#F39C12', icon:'🏷️'},
+    {action:'Connexion staff – Karim Benali', user:'Karim', time:'21 Fév 2025 08:55', color:'#3498DB', icon:'🔐'},
+  ]
+};
+
+// ======= AUTH =======
+const USERS = {
+  admin: {role:'admin', name:'Admin', initials:'AD', email:'admin@studio-elegance.ma', color:'#C6A75E'},
+  staff: {role:'staff', name:'Karim Benali', initials:'KB', email:'karim@studio-elegance.ma', color:'#3498DB'},
+  reception: {role:'reception', name:'Réception', initials:'RC', email:'reception@studio-elegance.ma', color:'#9B59B6'},
+};
+let selectedRole = 'admin';
+let sidebarOpen = true;
+let clientGridView = true;
+let calDate = new Date(2025,1,1);
+let calView = 'month';
+let activeFilters = {};
+let confirmCallback = null;
+
+// Role card selection
+document.querySelectorAll('.role-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.role-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    selectedRole = card.dataset.role;
+    const hints = {admin:'admin@studio-elegance.ma', staff:'karim@studio-elegance.ma', reception:'reception@studio-elegance.ma'};
+    document.getElementById('loginEmail').value = hints[selectedRole];
+  });
+});
+
+function login() {
+  const pwd = document.getElementById('loginPwd').value;
+  if(pwd !== 'elegance2025') { alert('Mot de passe incorrect.'); return; }
+  DATA.currentUser = USERS[selectedRole];
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  initApp();
+  addLog('Connexion ' + DATA.currentUser.role, DATA.currentUser.name);
+}
+function logout() {
+  showConfirm('Se déconnecter ?', 'Vous allez être redirigé vers la page de connexion.', '🚪', () => {
+    document.getElementById('app').classList.remove('active');
+    document.getElementById('authScreen').style.display = 'flex';
+  });
+}
+
+// ======= SIDEBAR =======
+const NAV_ITEMS = {
+  admin: [
+    {section:'Principal', items:[
+      {id:'overview', label:'Vue d\'ensemble', icon:'📊'},
+      {id:'calendrier', label:'Calendrier', icon:'📅', badge:'8'},
+      {id:'rendez-vous', label:'Rendez-vous', icon:'🗓️'},
+    ]},
+    {section:'Gestion', items:[
+      {id:'clients', label:'Clients (CRM)', icon:'👥'},
+      {id:'services', label:'Services & Tarifs', icon:'✂️'},
+      {id:'equipe', label:'Équipe', icon:'👨‍💼'},
+    ]},
+    {section:'Finance', items:[
+      {id:'paiements', label:'Paiements', icon:'💳'},
+      {id:'promotions', label:'Promotions', icon:'🏷️'},
+    ]},
+    {section:'Analytics', items:[
+      {id:'avis', label:'Avis Clients', icon:'⭐', badge:'3', badgeType:'red'},
+      {id:'journal', label:'Journal d\'activité', icon:'📋'},
+    ]},
+    {section:'Système', items:[
+      {id:'parametres', label:'Paramètres', icon:'⚙️'},
+    ]},
+  ],
+  staff: [
+    {section:'Mon espace', items:[
+      {id:'mon-planning', label:'Mon Planning', icon:'📅'},
+      {id:'rendez-vous', label:'Mes Rendez-vous', icon:'🗓️'},
+    ]},
+    {section:'Infos', items:[
+      {id:'clients', label:'Clients', icon:'👥'},
+    ]},
+  ],
+  reception: [
+    {section:'Principal', items:[
+      {id:'overview', label:'Vue d\'ensemble', icon:'📊'},
+      {id:'calendrier', label:'Calendrier', icon:'📅'},
+      {id:'rendez-vous', label:'Rendez-vous', icon:'🗓️'},
+    ]},
+    {section:'Gestion', items:[
+      {id:'clients', label:'Clients', icon:'👥'},
+      {id:'paiements', label:'Paiements', icon:'💳'},
+    ]},
+  ]
+};
+
+function buildSidebar() {
+  const u = DATA.currentUser;
+  document.getElementById('sidebarAvatar').textContent = u.initials;
+  document.getElementById('sidebarAvatar').style.background = u.color;
+  document.getElementById('sidebarName').textContent = u.name;
+  document.getElementById('sidebarRole').textContent = {admin:'Administrateur', staff:'Coiffeur/Barbier', reception:'Réception'}[u.role];
+  document.getElementById('topbarAvatar').textContent = u.initials;
+  document.getElementById('topbarAvatar').style.background = u.color;
+  document.getElementById('topbarName').textContent = u.name;
+
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = '';
+  (NAV_ITEMS[u.role] || NAV_ITEMS.admin).forEach(group => {
+    const sec = document.createElement('div');
+    sec.className = 'nav-section';
+    sec.innerHTML = `<div class="nav-label">${group.section}</div>`;
+    group.items.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'nav-item' + (item.id === 'overview' ? ' active' : '');
+      el.dataset.page = item.id;
+      const badgeHtml = item.badge ? `<span class="nav-badge ${item.badgeType||''}">${item.badge}</span>` : '';
+      el.innerHTML = `<span class="nav-icon">${item.icon}</span><span>${item.label}</span>${badgeHtml}`;
+      el.addEventListener('click', () => navigate(item.id));
+      sec.appendChild(el);
+    });
+    nav.appendChild(sec);
+  });
+}
+
+function navigate(pageId) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  const navEl = document.querySelector(`.nav-item[data-page="${pageId}"]`);
+  if(navEl) navEl.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const pg = document.getElementById('page-' + pageId);
+  if(pg) pg.classList.add('active');
+  const titles = {overview:'Vue d\'ensemble', calendrier:'Calendrier', 'rendez-vous':'Rendez-vous',
+    clients:'Clients', services:'Services & Tarifs', equipe:'Équipe', paiements:'Paiements',
+    promotions:'Promotions', avis:'Avis Clients', journal:'Journal', parametres:'Paramètres', 'mon-planning':'Mon Planning'};
+  document.getElementById('bcCurrent').textContent = titles[pageId] || pageId;
+  if(window.innerWidth < 768) closeMobileSidebar();
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const mw = document.getElementById('mainWrap');
+  if(window.innerWidth < 768) {
+    sb.classList.toggle('mobile-open');
+  } else {
+    sidebarOpen = !sidebarOpen;
+    sb.classList.toggle('collapsed', !sidebarOpen);
+    mw.classList.toggle('full', !sidebarOpen);
+    mw.style.marginLeft = sidebarOpen ? 'var(--sidebar-w)' : '0';
+  }
+}
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+}
+
+// ======= INIT =======
+function initApp() {
+  buildSidebar();
+  overviewDate();
+  renderKPIs();
+  renderCharts();
+  renderTodo();
+  renderAppointments(DATA.appointments);
+  renderClients(DATA.clients);
+  renderServices(DATA.services);
+  renderStaff();
+  renderPayments();
+  renderPromos();
+  renderReviews();
+  renderSettings();
+  renderActivityLog();
+  renderNotifications();
+  renderCalendar();
+  renderMyPlanning();
+  setDefaultDate();
+}
+
+function overviewDate() {
+  const d = new Date();
+  const opts = {weekday:'long', year:'numeric', month:'long', day:'numeric'};
+  document.getElementById('overviewDate').textContent = d.toLocaleDateString('fr-FR', opts);
+}
+function setDefaultDate() {
+  const inp = document.getElementById('apptDate');
+  if(inp) inp.value = '2025-02-22';
+}
+
+// ======= KPIs =======
+function renderKPIs() {
+  const today = DATA.appointments.filter(a => a.date === '2025-02-22');
+  const week = DATA.appointments.filter(a => a.date >= '2025-02-17' && a.date <= '2025-02-23');
+  const revDay = today.filter(a=>a.paid).reduce((s,a)=>s+a.price,0);
+  const revWeek = week.filter(a=>a.paid).reduce((s,a)=>s+a.price,0);
+  const occ = Math.round(today.length / 16 * 100);
+  const grid = document.getElementById('kpiGrid');
+  const kpis = [
+    {label:'RDV Aujourd\'hui', value:today.length, icon:'📅', change:'+2 vs hier', up:true},
+    {label:'RDV Cette semaine', value:week.length, icon:'🗓️', change:'+12%', up:true},
+    {label:'Revenu du jour', value:revDay+' MAD', icon:'💰', change:'+8% vs hier', up:true, gold:true},
+    {label:'Revenu semaine', value:revWeek+' MAD', icon:'📈', change:'+15%', up:true, gold:true},
+    {label:'Taux d\'occupation', value:occ+'%', icon:'⏱️', change:occ>70?'Bon':'Moyen', up:occ>70},
+    {label:'Nouveaux clients', value:2, icon:'👥', change:'+2 cette semaine', up:true},
+    {label:'En attente', value:DATA.appointments.filter(a=>a.status==='pending').length, icon:'⏳', change:'À confirmer', up:false},
+    {label:'Note moyenne', value:'4.9 ★', icon:'⭐', change:'200+ avis', up:true, gold:true},
+  ];
+  grid.innerHTML = kpis.map(k=>`
+    <div class="kpi-card">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value${k.gold?' gold':''}">${k.value}</div>
+      <div class="kpi-change ${k.up?'up':'down'}">${k.up?'↑':'↓'} ${k.change}</div>
+    </div>
+  `).join('');
+
+  // Pay KPIs
+  const payGrid = document.getElementById('payKpiGrid');
+  if(payGrid) payGrid.innerHTML = [
+    {label:'Revenu du mois', value:'18,400 MAD', icon:'💰', gold:true},
+    {label:'Transactions', value:142, icon:'🧾'},
+    {label:'Non payés', value:'3,200 MAD', icon:'⚠️'},
+    {label:'Commission staff', value:'3,680 MAD', icon:'👨‍💼'},
+  ].map(k=>`
+    <div class="kpi-card">
+      <div class="kpi-icon">${k.icon}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value${k.gold?' gold':''}">${k.value}</div>
+    </div>
+  `).join('');
+}
+
+// ======= CHARTS =======
+function renderCharts() {
+  const gold = '#C6A75E', goldA = 'rgba(198,167,94,0.15)';
+  const labels30 = Array.from({length:30},(_,i)=>{const d=new Date(2025,1,i+1);return d.getDate()+'/'+(d.getMonth()+1);});
+  const data30 = Array.from({length:30},()=>Math.floor(Math.random()*12+3));
+
+  new Chart(document.getElementById('chartLine'),{
+    type:'line',
+    data:{labels:labels30,datasets:[{label:'Rendez-vous',data:data30,borderColor:gold,backgroundColor:goldA,tension:0.4,fill:true,pointRadius:0,pointHoverRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#666',font:{size:9},maxTicksLimit:10}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#666',font:{size:9}}}}}
+  });
+
+  new Chart(document.getElementById('chartDoughnut'),{
+    type:'doughnut',
+    data:{
+      labels:['Coupe Classique','Coupe+Barbe','Brushing','Coloration','Rasage','Soins'],
+      datasets:[{data:[45,38,31,19,22,27],backgroundColor:['#C6A75E','#3498DB','#9B59B6','#E91E63','#2ECC71','#F39C12'],borderWidth:0}]
+    },
+    options:{responsive:true,plugins:{legend:{position:'bottom',labels:{color:'#888',font:{size:10},padding:12}}}}
+  });
+
+  new Chart(document.getElementById('chartBar'),{
+    type:'bar',
+    data:{
+      labels:['Karim','Youssef','Salma','Nadia'],
+      datasets:[{label:'RDV',data:[48,36,42,28],backgroundColor:['#C6A75E','#3498DB','#9B59B6','#E91E63'],borderRadius:1}]
+    },
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#888',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#888',font:{size:10}}}}}
+  });
+
+  const months=['Sep','Oct','Nov','Déc','Jan','Fév'];
+  new Chart(document.getElementById('chartRevenue'),{
+    type:'bar',
+    data:{labels:months,datasets:[{label:'Revenus MAD',data:[14200,15800,13900,17200,16400,18400],backgroundColor:goldA,borderColor:gold,borderWidth:1,borderRadius:1}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#888',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#888',font:{size:10}}}}}
+  });
+}
+
+// ======= TODO SECTION =======
+function renderTodo() {
+  const pending = DATA.appointments.filter(a=>a.status==='pending');
+  const cancelled = DATA.appointments.filter(a=>a.status==='cancelled');
+
+  document.getElementById('todoConfirm').innerHTML = pending.map(a=>`
+    <div style="padding:14px 0;border-bottom:1px solid var(--border2);font-size:0.78rem">
+      <div style="font-weight:600">${a.client}</div>
+      <div style="color:var(--gray);font-size:0.7rem">${a.service} · ${a.date} ${a.time}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn btn-sm" style="background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.3);padding:4px 10px;font-size:0.6rem" onclick="quickConfirm(${a.id})">✓ Confirmer</button>
+        <button class="btn btn-sm btn-danger" style="padding:4px 10px;font-size:0.6rem" onclick="quickCancel(${a.id})">✕ Refuser</button>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:20px 0;color:var(--gray);font-size:0.78rem">Aucun RDV en attente ✓</div>';
+
+  document.getElementById('todoCancelled').innerHTML = cancelled.map(a=>`
+    <div style="padding:14px 0;border-bottom:1px solid var(--border2);font-size:0.78rem">
+      <div style="font-weight:600">${a.client}</div>
+      <div style="color:var(--gray);font-size:0.7rem">${a.service} · ${a.date}</div>
+      <div style="margin-top:4px"><span class="badge badge-red">Annulé</span></div>
+    </div>
+  `).join('') || '<div style="padding:20px 0;color:var(--gray);font-size:0.78rem">Aucune annulation récente</div>';
+
+  document.getElementById('todoReviews').innerHTML = DATA.reviews.slice(0,3).map(r=>`
+    <div style="padding:14px 0;border-bottom:1px solid var(--border2);font-size:0.78rem">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600">${r.client}</span>
+        <span style="color:var(--gold)">${'★'.repeat(r.rating)}</span>
+      </div>
+      <div style="color:var(--gray);font-size:0.7rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.text}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('pendingCount').textContent = pending.length;
+}
+
+function quickConfirm(id) {
+  const a = DATA.appointments.find(x=>x.id===id);
+  if(a) { a.status = 'confirmed'; renderTodo(); renderAppointments(DATA.appointments); showToast('✅ RDV confirmé pour ' + a.client); addLog('RDV confirmé – '+a.client, DATA.currentUser.name); }
+}
+function quickCancel(id) {
+  showConfirm('Refuser ce rendez-vous ?', 'Cette action ne peut pas être annulée.', '❌', () => {
+    const a = DATA.appointments.find(x=>x.id===id);
+    if(a) { a.status = 'cancelled'; renderTodo(); renderAppointments(DATA.appointments); showToast('RDV annulé'); }
+  });
+}
+
+// ======= APPOINTMENTS TABLE =======
+const STATUS_LABELS = {confirmed:'Confirmé', pending:'En attente', done:'Terminé', cancelled:'Annulé', noshow:'No-show'};
+const STATUS_CLASSES = {confirmed:'badge-green', pending:'badge-orange', done:'badge-blue', cancelled:'badge-red', noshow:'badge-gray'};
+
+function renderAppointments(appts) {
+  document.getElementById('apptCount').textContent = appts.length + ' rendez-vous';
+  const isStaff = DATA.currentUser?.role === 'staff';
+  const filtered = isStaff ? appts.filter(a=>a.staff==='Karim Benali') : appts;
+  document.getElementById('apptTbody').innerHTML = filtered.map(a=>`
+    <tr>
+      <td><div style="font-weight:600;font-size:0.82rem">${formatDate(a.date)}</div><div style="color:var(--gold);font-size:0.72rem">${a.time}</div></td>
+      <td><div style="font-weight:500">${a.client}</div><div style="color:var(--gray);font-size:0.7rem">${a.phone}</div></td>
+      <td><span style="font-size:0.78rem">${a.service}</span></td>
+      <td><span style="font-size:0.78rem;color:var(--gray)">${a.staff}</span></td>
+      <td><span style="font-size:0.78rem">${a.duration} min</span></td>
+      <td><span style="color:var(--gold);font-weight:600">${a.price} MAD</span></td>
+      <td><span class="badge ${STATUS_CLASSES[a.status]}">${STATUS_LABELS[a.status]}</span></td>
+      <td><span class="badge ${a.paid?'badge-green':'badge-orange'}">${a.paid?'Payé':'Non payé'}</span></td>
+      <td><div class="td-actions">
+        <button class="btn-icon" title="Voir détails" onclick="openApptDrawer(${a.id})">👁️</button>
+        ${a.status!=='done'&&a.status!=='cancelled'?`<button class="btn-icon" title="Marquer terminé" onclick="markDone(${a.id})">✅</button>`:''}
+        ${!a.paid?`<button class="btn-icon" title="Marquer payé" onclick="markPaid(${a.id})">💳</button>`:''}
+        <button class="btn-icon" title="Annuler" onclick="cancelAppt(${a.id})">🗑️</button>
+      </div></td>
+    </tr>
+  `).join('') || '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--gray)">Aucun rendez-vous trouvé</td></tr>';
+}
+
+function openApptDrawer(id) {
+  const a = DATA.appointments.find(x=>x.id===id);
+  if(!a) return;
+  document.getElementById('drawerTitle').textContent = 'RDV – ' + a.client;
+  document.getElementById('drawerBody').innerHTML = `
+    <div style="margin-bottom:20px"><span class="badge ${STATUS_CLASSES[a.status]} badge-gold" style="font-size:0.72rem;padding:6px 14px">${STATUS_LABELS[a.status]}</span></div>
+    ${detail('👤 Client', a.client)}
+    ${detail('📞 Téléphone', a.phone)}
+    ${detail('✂️ Service', a.service)}
+    ${detail('👨‍💼 Employé', a.staff)}
+    ${detail('📅 Date', formatDate(a.date) + ' à ' + a.time)}
+    ${detail('⏱️ Durée', a.duration + ' minutes')}
+    ${detail('💰 Prix', '<span style="color:var(--gold);font-weight:700">' + a.price + ' MAD</span>')}
+    ${detail('💳 Paiement', a.paid ? '<span style="color:var(--green)">✓ Payé (' + a.method + ')</span>' : '<span style="color:var(--orange)">⏳ Non payé</span>')}
+    <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px">
+      ${!a.paid?`<button class="btn btn-primary" onclick="markPaid(${a.id});closeDrawer()">💳 Marquer comme payé</button>`:''}
+      ${a.status==='pending'?`<button class="btn" style="background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.3)" onclick="quickConfirm(${a.id});closeDrawer()">✅ Confirmer le RDV</button>`:''}
+      ${a.status!=='done'&&a.status!=='cancelled'?`<button class="btn" style="background:rgba(52,152,219,0.1);color:#3498DB;border:1px solid rgba(52,152,219,0.3)" onclick="markDone(${a.id});closeDrawer()">✓ Marquer terminé</button>`:''}
+      <button class="btn btn-danger" onclick="cancelAppt(${a.id});closeDrawer()">🗑️ Annuler le RDV</button>
+    </div>
+    <div style="margin-top:24px">
+      <div style="font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:10px">Historique</div>
+      <div style="font-size:0.72rem;color:var(--gray);line-height:2">• RDV créé le 20 Fév 2025<br>• Confirmé par admin le 21 Fév<br>• Rappel envoyé par SMS</div>
+    </div>
+  `;
+  document.getElementById('apptDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+function detail(k,v) { return `<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val">${v}</span></div>`; }
+function closeDrawer() {
+  document.getElementById('apptDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+}
+function markDone(id) {
+  const a = DATA.appointments.find(x=>x.id===id);
+  if(a) { a.status = 'done'; renderAppointments(DATA.appointments); renderTodo(); showToast('RDV marqué terminé'); addLog('RDV terminé – '+a.client, DATA.currentUser.name); }
+}
+function markPaid(id) {
+  const a = DATA.appointments.find(x=>x.id===id);
+  if(a) { a.paid = true; a.method = 'Cash'; renderAppointments(DATA.appointments); renderPayments(); showToast('💳 Paiement enregistré'); }
+}
+function cancelAppt(id) {
+  const a = DATA.appointments.find(x=>x.id===id);
+  showConfirm('Annuler ce rendez-vous ?', `RDV de ${a?.client} sera annulé.`, '❌', () => {
+    if(a) { a.status = 'cancelled'; renderAppointments(DATA.appointments); renderTodo(); showToast('RDV annulé'); addLog('RDV annulé – '+a.client, DATA.currentUser.name); }
+  });
+}
+function filterAppts(val) {
+  const filtered = DATA.appointments.filter(a => a.client.toLowerCase().includes(val.toLowerCase()) || a.phone.includes(val) || a.service.toLowerCase().includes(val.toLowerCase()));
+  renderAppointments(filtered);
+}
+function filterApptStatus(v) { renderAppointments(v ? DATA.appointments.filter(a=>a.status===v) : DATA.appointments); }
+function filterApptStaff(v) { renderAppointments(v ? DATA.appointments.filter(a=>a.staff===v) : DATA.appointments); }
+function filterApptDate(v) { renderAppointments(v ? DATA.appointments.filter(a=>a.date===v) : DATA.appointments); }
+
+// ======= CLIENTS =======
+const TAG_COLORS = {VIP:'badge-gold', Régulier:'badge-blue', Nouveau:'badge-green'};
+function renderClients(clients) {
+  document.getElementById('clientsGrid').innerHTML = clients.map(c=>`
+    <div class="client-card" onclick="openClientDrawer(${c.id})">
+      <div class="client-avatar-wrap">
+        <div class="client-avatar" style="background:${c.color}">${c.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+        <div class="client-info">
+          <h4>${c.name}</h4>
+          <p>${c.phone}</p>
+          <p style="margin-top:3px">${c.email}</p>
+        </div>
+        <span class="badge ${TAG_COLORS[c.tag]||'badge-gray'}" style="margin-left:auto;align-self:start">${c.tag}</span>
+      </div>
+      <div class="client-stats">
+        <div class="client-stat"><span class="val">${c.visits}</span><span class="lbl">Visites</span></div>
+        <div class="client-stat"><span class="val" style="font-size:1rem">${c.spent}</span><span class="lbl">MAD dépensés</span></div>
+        <div class="client-stat"><span class="val" style="font-size:0.75rem;font-family:var(--font-b)">${c.lastVisit}</span><span class="lbl">Dernière visite</span></div>
+      </div>
+      ${c.note?`<div style="font-size:0.7rem;color:var(--gray);padding:8px;background:var(--dark3);border-left:2px solid var(--gold)">📝 ${c.note}</div>`:''}
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary btn-sm" style="flex:1" onclick="event.stopPropagation();bookClient(${c.id})">+ RDV</button>
+        <button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openClientDrawer(${c.id})">Fiche ›</button>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('clientTableBody').innerHTML = clients.map(c=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px"><div class="client-avatar" style="width:32px;height:32px;font-size:0.72rem;background:${c.color}">${c.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div><span style="font-weight:500">${c.name}</span></div></td>
+      <td>${c.phone}</td>
+      <td>${c.visits}</td>
+      <td style="color:var(--gold)">${c.spent} MAD</td>
+      <td style="color:var(--gray);font-size:0.75rem">${c.lastVisit}</td>
+      <td><span class="badge ${TAG_COLORS[c.tag]||'badge-gray'}">${c.tag}</span></td>
+      <td><div class="td-actions"><button class="btn-icon" onclick="openClientDrawer(${c.id})">👁️</button><button class="btn-icon" onclick="bookClient(${c.id})">📅</button></div></td>
+    </tr>
+  `).join('');
+}
+function openClientDrawer(id) {
+  const c = DATA.clients.find(x=>x.id===id);
+  if(!c) return;
+  const appts = DATA.appointments.filter(a=>a.client===c.name);
+  document.getElementById('drawerTitle').textContent = c.name;
+  document.getElementById('drawerBody').innerHTML = `
+    <div style="text-align:center;margin-bottom:24px">
+      <div class="client-avatar" style="width:72px;height:72px;font-size:1.5rem;background:${c.color};margin:0 auto 12px">${c.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+      <span class="badge ${TAG_COLORS[c.tag]||'badge-gray'}" style="font-size:0.72rem">${c.tag}</span>
+    </div>
+    ${detail('📞 Téléphone', c.phone)}
+    ${detail('✉️ Email', c.email)}
+    ${detail('🗓️ Visites', c.visits + ' visites')}
+    ${detail('💰 Dépenses totales', '<span style="color:var(--gold);font-weight:700">' + c.spent + ' MAD</span>')}
+    ${detail('🕐 Dernière visite', c.lastVisit)}
+    ${c.note?`<div style="margin:16px 0;padding:12px;background:var(--dark3);border-left:2px solid var(--gold)"><div style="font-size:0.62rem;color:var(--gray);margin-bottom:6px;letter-spacing:2px;text-transform:uppercase">Notes</div><div style="font-size:0.78rem">${c.note}</div></div>`:''}
+    <div style="margin-top:20px">
+      <div style="font-size:0.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:12px">Historique rendez-vous</div>
+      ${appts.map(a=>`<div style="padding:10px 0;border-bottom:1px solid var(--border2);font-size:0.75rem;display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:500">${a.service}</div><div style="color:var(--gray)">${a.date} – ${a.staff}</div></div><span class="badge ${STATUS_CLASSES[a.status]}">${STATUS_LABELS[a.status]}</span></div>`).join('') || '<div style="color:var(--gray);font-size:0.75rem">Aucun historique</div>'}
+    </div>
+    <button class="btn btn-primary" style="width:100%;margin-top:20px" onclick="bookClient(${c.id});closeDrawer()">+ Créer un RDV</button>
+  `;
+  document.getElementById('apptDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+function bookClient(id) {
+  const c = DATA.clients.find(x=>x.id===id);
+  if(c) { document.getElementById('apptClient').value = c.name; openModal('modalNewAppt'); }
+}
+function filterClients(val) {
+  const f = DATA.clients.filter(c=>c.name.toLowerCase().includes(val.toLowerCase())||c.phone.includes(val));
+  renderClients(f);
+}
+function filterClientTag(v) { renderClients(v ? DATA.clients.filter(c=>c.tag===v) : DATA.clients); }
+function toggleClientView() {
+  clientGridView = !clientGridView;
+  document.getElementById('clientsGrid').style.display = clientGridView ? 'grid' : 'none';
+  document.getElementById('clientsTable').style.display = clientGridView ? 'none' : 'block';
+  document.getElementById('clientViewToggle').textContent = clientGridView ? '📊 Tableau' : '🎴 Cartes';
+}
+
+// ======= SERVICES =======
+function renderServices(svcs) {
+  document.getElementById('servicesGrid').innerHTML = svcs.map(s=>`
+    <div class="service-mgmt-card">
+      <div class="service-mgmt-header">
+        <div>
+          <div style="font-size:1.6rem;margin-bottom:8px">${s.icon}</div>
+          <div class="service-mgmt-name">${s.name}</div>
+          <div class="service-mgmt-cat">${s.cat}</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" ${s.active?'checked':''} onchange="toggleService(${s.id},this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div style="font-size:0.75rem;color:var(--gray);line-height:1.6">${s.desc}</div>
+      <div class="service-mgmt-meta">
+        <div class="service-meta-item">💰 <span style="color:var(--gold);font-weight:600">${s.price} MAD</span>
+          ${s.promo?`<span style="text-decoration:line-through;color:var(--gray);font-size:0.7rem;margin-left:6px">${s.promo} MAD</span>`:''}
+        </div>
+        <div class="service-meta-item">⏱️ ${s.duration} min</div>
+        <div class="service-meta-item">📊 ${s.bookings} résa</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-outline btn-sm" style="flex:1" onclick="editService(${s.id})">✏️ Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteService(${s.id})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleService(id, active) {
+  const s = DATA.services.find(x=>x.id===id);
+  if(s) { s.active = active; showToast(s.name + (active?' activé':' désactivé')); addLog((active?'Service activé':'Service désactivé')+' – '+s.name, DATA.currentUser.name); }
+}
+function filterServCat(v) { renderServices(v ? DATA.services.filter(s=>s.cat===v) : DATA.services); }
+function editService(id) { openModal('modalNewService'); showToast('Mode édition – service #'+id); }
+function deleteService(id) {
+  showConfirm('Supprimer ce service ?', 'Cette action est irréversible.', '🗑️', () => {
+    const idx = DATA.services.findIndex(x=>x.id===id);
+    if(idx>-1) { DATA.services.splice(idx,1); renderServices(DATA.services); showToast('Service supprimé'); }
+  });
+}
+function addService() { closeModal('modalNewService'); showToast('✅ Service créé'); DATA.services.push({id:Date.now(),name:'Nouveau service',cat:'Homme',price:100,promo:null,duration:30,desc:'',active:true,icon:'✂️',bookings:0}); renderServices(DATA.services); }
+
+// ======= STAFF =======
+function renderStaff() {
+  document.getElementById('staffGrid').innerHTML = DATA.staff.map(s=>`
+    <div class="staff-card">
+      <div class="staff-avatar" style="background:${s.color}">${s.name.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+      <div class="staff-name">${s.name}</div>
+      <div class="staff-role">${s.role}</div>
+      <div class="staff-specialties">${s.specialties.map(sp=>`<span class="specialty-tag">${sp}</span>`).join('')}</div>
+      <div class="staff-stat-row">
+        <div class="staff-stat"><span class="val">${s.rdv}</span><span class="lbl">RDV/mois</span></div>
+        <div class="staff-stat"><span class="val" style="font-size:1rem">${s.revenue}</span><span class="lbl">MAD/mois</span></div>
+        <div class="staff-stat"><span class="val">${s.rating}★</span><span class="lbl">Note</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:16px">
+        <button class="btn btn-outline btn-sm" style="flex:1" onclick="viewStaffPlanning(${s.id})">Planning</button>
+        ${DATA.currentUser?.role==='admin'?`<button class="btn btn-outline btn-sm" onclick="editStaff(${s.id})">✏️</button>`:''}
+      </div>
+    </div>
+  `).join('');
+  if(DATA.currentUser?.role !== 'admin') document.getElementById('btnAddStaff').style.display='none';
+}
+function viewStaffPlanning(id) { navigate('calendrier'); showToast('Planning de '+DATA.staff.find(s=>s.id===id)?.name); }
+function editStaff(id) { openModal('modalNewStaff'); }
+function addStaff() { closeModal('modalNewStaff'); showToast('✅ Employé ajouté'); }
+
+// ======= MY PLANNING (STAFF VIEW) =======
+function renderMyPlanning() {
+  const myAppts = DATA.appointments.filter(a=>a.staff==='Karim Benali' && a.date==='2025-02-22');
+  document.getElementById('myPlanningContainer').innerHTML = `
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:28px">
+      ${[{l:'RDV aujourd\'hui',v:myAppts.length,i:'📅'},{l:'RDV terminés',v:myAppts.filter(a=>a.status==='done').length,i:'✅'},{l:'Revenu du jour',v:myAppts.filter(a=>a.paid).reduce((s,a)=>s+a.price,0)+' MAD',i:'💰',g:true},{l:'Ma note',v:'4.9 ★',i:'⭐',g:true}].map(k=>`
+        <div class="kpi-card"><div class="kpi-icon">${k.i}</div><div class="kpi-label">${k.l}</div><div class="kpi-value${k.g?' gold':''}">${k.v}</div></div>
+      `).join('')}
+    </div>
+    <div class="table-card">
+      <div class="table-header"><div class="table-title">📅 Mes RDV du 22 Fév 2025</div></div>
+      <table><thead><tr><th>Heure</th><th>Client</th><th>Service</th><th>Durée</th><th>Prix</th><th>Statut</th></tr></thead>
+      <tbody>${myAppts.map(a=>`<tr><td style="color:var(--gold);font-weight:600">${a.time}</td><td>${a.client}</td><td>${a.service}</td><td>${a.duration} min</td><td>${a.price} MAD</td><td><span class="badge ${STATUS_CLASSES[a.status]}">${STATUS_LABELS[a.status]}</span></td></tr>`).join('')}</tbody></table>
+    </div>
+  `;
+}
+
+// ======= PAYMENTS =======
+function renderPayments() {
+  document.getElementById('payTbody').innerHTML = DATA.appointments.filter(a=>a.status!=='pending').map(a=>`
+    <tr>
+      <td style="color:var(--gray);font-size:0.75rem">${formatDate(a.date)}</td>
+      <td>${a.client}</td>
+      <td style="font-size:0.78rem">${a.service}</td>
+      <td style="color:var(--gold);font-weight:700">${a.price} MAD</td>
+      <td>${a.paid?a.method:'–'}</td>
+      <td><span class="badge ${a.paid?'badge-green':'badge-orange'}">${a.paid?'Payé':'Non payé'}</span></td>
+      <td><div class="td-actions">
+        ${!a.paid?`<button class="btn btn-sm btn-primary" onclick="markPaid(${a.id})">💳 Encaisser</button>`:''}
+        <button class="btn-icon" title="Reçu" onclick="printReceipt(${a.id})">🖨️</button>
+      </div></td>
+    </tr>
+  `).join('');
+}
+function printReceipt(id) { const a = DATA.appointments.find(x=>x.id===id); showToast('🖨️ Reçu généré pour '+a?.client); }
+function filterPayPeriod(v) { showToast('Filtre: ' + v); }
+
+// ======= PROMOTIONS =======
+function renderPromos() {
+  document.getElementById('promosGrid').innerHTML = DATA.promos.map(p=>`
+    <div class="promo-card">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div class="promo-code">${p.code}</div>
+        <label class="toggle"><input type="checkbox" ${p.active?'checked':''} onchange="togglePromo(${p.id},this.checked)"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="promo-meta">
+        <span>💰 ${p.type==='%'?p.value+'%':p.value+' MAD'} de réduction</span>
+        <span>📊 ${p.uses}/${p.maxUses} utilisations</span>
+      </div>
+      <div class="promo-meta">
+        <span>📅 ${p.start} → ${p.end}</span>
+        ${p.min>0?`<span>Minimum: ${p.min} MAD</span>`:''}
+      </div>
+      <div style="background:var(--dark3);height:4px;border-radius:2px;margin-top:4px"><div style="width:${Math.round(p.uses/p.maxUses*100)}%;height:100%;background:var(--gold);border-radius:2px"></div></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button class="btn btn-outline btn-sm" style="flex:1">✏️ Modifier</button>
+        <button class="btn btn-danger btn-sm" onclick="deletePromo(${p.id})">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+function togglePromo(id, v) { const p=DATA.promos.find(x=>x.id===id); if(p){p.active=v;showToast('Promo '+(v?'activée':'désactivée'));} }
+function deletePromo(id) { showConfirm('Supprimer ce code ?','',  '🗑️', ()=>{DATA.promos=DATA.promos.filter(p=>p.id!==id);renderPromos();}); }
+function addPromo() { closeModal('modalNewPromo'); DATA.promos.push({id:Date.now(),code:'NEWCODE',type:'%',value:10,min:0,uses:0,maxUses:50,start:'2025-02-22',end:'2025-12-31',active:true}); renderPromos(); showToast('✅ Code promo créé'); }
+
+// ======= REVIEWS =======
+function renderReviews() {
+  const avg = (DATA.reviews.reduce((s,r)=>s+r.rating,0)/DATA.reviews.length).toFixed(1);
+  const rGrid = document.getElementById('reviewKpiGrid');
+  if(rGrid) rGrid.innerHTML = [
+    {l:'Note moyenne',v:avg+' ★',g:true,i:'⭐'},
+    {l:'Total avis',v:DATA.reviews.length,i:'💬'},
+    {l:'5 étoiles',v:DATA.reviews.filter(r=>r.rating===5).length,i:'🌟'},
+    {l:'À traiter',v:DATA.reviews.filter(r=>r.status==='new').length,i:'📋'},
+  ].map(k=>`<div class="kpi-card"><div class="kpi-icon">${k.i}</div><div class="kpi-label">${k.l}</div><div class="kpi-value${k.g?' gold':''}">${k.v}</div></div>`).join('');
+
+  document.getElementById('reviewsList').innerHTML = DATA.reviews.map(r=>`
+    <div class="table-card" style="padding:20px 24px">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="user-avatar" style="width:38px;height:38px;background:var(--gold);font-size:0.78rem">${r.client.split(' ').map(n=>n[0]).join('').slice(0,2)}</div>
+          <div>
+            <div style="font-weight:600">${r.client}</div>
+            <div style="font-size:0.68rem;color:var(--gray)">${r.date} · ${r.staff}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="stars">${'★'.repeat(r.rating)}${'★'.repeat(5-r.rating).replace(/★/g,'☆')}</div>
+          <span class="badge ${r.status==='new'?'badge-orange':'badge-gray'}">${r.status==='new'?'À traiter':'Traité'}</span>
+        </div>
+      </div>
+      <div style="font-size:0.82rem;color:var(--gray);line-height:1.6;font-style:italic">"${r.text}"</div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn btn-outline btn-sm">💬 Répondre</button>
+        ${r.status==='new'?`<button class="btn btn-sm" style="background:rgba(46,204,113,0.1);color:#2ECC71;border:1px solid rgba(46,204,113,0.3)" onclick="markReviewTreated(${r.id})">✓ Marquer traité</button>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+function markReviewTreated(id) { const r=DATA.reviews.find(x=>x.id===id); if(r){r.status='treated';renderReviews();showToast('Avis marqué traité');} }
+
+// ======= SETTINGS =======
+function renderSettings() {
+  const c = document.getElementById('settingsContent');
+  if(!c) return;
+  c.innerHTML = `
+    <div class="settings-section">
+      <div class="settings-title">Informations du <em>salon</em></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nom du salon</label><input class="form-control" value="Studio Élégance"></div>
+        <div class="form-group"><label class="form-label">Téléphone</label><input class="form-control" value="+212 6 00 00 00 00"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Adresse</label><input class="form-control" value="12 Avenue Hassan II, Fès, 30000, Maroc"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" value="contact@studio-elegance.ma" type="email"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Instagram</label><input class="form-control" value="@studio.elegance.fes"></div>
+        <div class="form-group"><label class="form-label">Facebook</label><input class="form-control" value="Studio Élégance Fès"></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Horaires <em>d'ouverture</em></div>
+      <div class="form-row cols3">
+        <div class="form-group"><label class="form-label">Lundi – Samedi : ouverture</label><input class="form-control" type="time" value="09:00"></div>
+        <div class="form-group"><label class="form-label">Lundi – Samedi : fermeture</label><input class="form-control" type="time" value="20:00"></div>
+        <div class="form-group"><label class="form-label">Dimanche : horaires</label><input class="form-control" value="10:00 – 17:00"></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Politique <em>annulation & buffer</em></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Délai annulation (heures)</label><input class="form-control" type="number" value="12"></div>
+        <div class="form-group"><label class="form-label">Buffer entre RDV (minutes)</label><input class="form-control" type="number" value="10"></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Notifications <em>automatiques</em></div>
+      ${['Nouveau rendez-vous (SMS + Email)','Rappel 2h avant (SMS)','Confirmation paiement (Email)','Annulation (SMS + Email)','Nouveau client (Email admin)'].map(n=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border2)">
+          <span style="font-size:0.82rem">${n}</span>
+          <label class="toggle"><input type="checkbox" checked><span class="toggle-slider"></span></label>
+        </div>
+      `).join('')}
+    </div>
+    <div class="settings-section">
+      <div class="settings-title">Gestion des <em>comptes</em></div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead>
+          <tbody>
+            ${DATA.staff.map(s=>`<tr><td>${s.name}</td><td>${s.email}</td><td>${s.role}</td><td><span class="badge badge-green">Actif</span></td><td><button class="btn-icon">✏️</button></td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+function saveSettings() { showToast('✅ Paramètres sauvegardés'); addLog('Paramètres salon mis à jour', DATA.currentUser.name); }
+
+// ======= ACTIVITY LOG =======
+function renderActivityLog() {
+  document.getElementById('activityLog').innerHTML = DATA.activityLog.map(l=>`
+    <div class="log-item">
+      <div class="log-dot" style="background:${l.color}"></div>
+      <div class="log-content">
+        <div class="log-action"><span style="font-size:1rem">${l.icon}</span> ${l.action}</div>
+        <div class="log-meta">Par <strong>${l.user}</strong> · ${l.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function addLog(action, user) {
+  DATA.activityLog.unshift({action, user, time:new Date().toLocaleString('fr-FR'), color:'#3498DB', icon:'🔵'});
+  renderActivityLog();
+}
+
+// ======= NOTIFICATIONS =======
+function renderNotifications() {
+  document.getElementById('notifList').innerHTML = DATA.notifications.slice(0,5).map(n=>`
+    <div class="notif-item ${n.read?'':'unread'}">
+      <div class="notif-dot ${n.read?'read':''}"></div>
+      <div>
+        <div class="notif-text">${n.icon} ${n.text}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>
+  `).join('');
+  const unread = DATA.notifications.filter(n=>!n.read).length;
+  document.getElementById('notifDot').style.display = unread > 0 ? 'block' : 'none';
+}
+function toggleNotifs() { document.getElementById('notifPanel').classList.toggle('open'); }
+function markAllRead() { DATA.notifications.forEach(n=>n.read=true); renderNotifications(); document.getElementById('notifPanel').classList.remove('open'); showToast('Toutes les notifications lues'); }
+document.addEventListener('click', e => { if(!e.target.closest('#notifPanel') && !e.target.closest('#notifBtn')) document.getElementById('notifPanel').classList.remove('open'); });
+
+// ======= CALENDAR =======
+const FR_MONTHS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const FR_DAYS_SHORT = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+let calFilterStaff = '', calFilterStatus = '';
+
+function setCalView(view, btn) {
+  calView = view;
+  document.querySelectorAll('.cal-view-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCalendar();
+}
+function calPrev() { if(calView==='month') calDate.setMonth(calDate.getMonth()-1); else calDate.setDate(calDate.getDate()-7); renderCalendar(); }
+function calNext() { if(calView==='month') calDate.setMonth(calDate.getMonth()+1); else calDate.setDate(calDate.getDate()+7); renderCalendar(); }
+function goToday() { calDate = new Date(2025,1,1); renderCalendar(); }
+function filterCalStaff(v) { calFilterStaff = v; renderCalendar(); }
+function filterCalStatus(v) { calFilterStatus = v; renderCalendar(); }
+
+function renderCalendar() {
+  const container = document.getElementById('calContainer');
+  const yr = calDate.getFullYear(), mo = calDate.getMonth();
+  document.getElementById('calTitle').textContent = FR_MONTHS[mo] + ' ' + yr;
+
+  const filteredAppts = DATA.appointments.filter(a => {
+    if(calFilterStaff && a.staff !== calFilterStaff) return false;
+    if(calFilterStatus && a.status !== calFilterStatus) return false;
+    return true;
+  });
+
+  if(calView === 'month') {
+    const firstDay = new Date(yr, mo, 1).getDay();
+    const daysInMonth = new Date(yr, mo+1, 0).getDate();
+    const prevDays = new Date(yr, mo, 0).getDate();
+    let html = `<div class="cal-grid">`;
+    FR_DAYS_SHORT.forEach(d => html += `<div class="cal-head">${d}</div>`);
+    for(let i=0; i<firstDay; i++) {
+      const d = prevDays - firstDay + i + 1;
+      html += `<div class="cal-cell other-month"><div class="cal-date">${d}</div></div>`;
+    }
+    for(let d=1; d<=daysInMonth; d++) {
+      const dateStr = `${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isToday = dateStr === '2025-02-22';
+      const dayAppts = filteredAppts.filter(a=>a.date===dateStr);
+      html += `<div class="cal-cell${isToday?' today':''}" onclick="openDayView('${dateStr}')">
+        <div class="cal-date">${d}</div>
+        ${dayAppts.slice(0,3).map(a=>`<div class="cal-event ${a.status}" title="${a.time} – ${a.client} – ${a.service}">${a.time} ${a.client.split(' ')[0]}</div>`).join('')}
+        ${dayAppts.length>3?`<div style="font-size:0.55rem;color:var(--gray);margin-top:2px">+${dayAppts.length-3} autres</div>`:''}
+      </div>`;
+    }
+    const remaining = 42 - firstDay - daysInMonth;
+    for(let i=1; i<=remaining; i++) html += `<div class="cal-cell other-month"><div class="cal-date">${i}</div></div>`;
+    html += '</div>';
+    container.innerHTML = html;
+  } else {
+    // Week view simplified
+    const startOfWeek = new Date(calDate);
+    startOfWeek.setDate(calDate.getDate() - calDate.getDay());
+    const hours = Array.from({length:11},(_,i)=>i+9);
+    let html = `<div class="week-grid" style="overflow-x:auto">`;
+    html += `<div class="week-head"></div>`;
+    for(let d=0; d<7; d++) {
+      const dd = new Date(startOfWeek); dd.setDate(dd.getDate()+d);
+      const dStr = dd.toISOString().slice(0,10);
+      const isToday = dStr==='2025-02-22';
+      html += `<div class="week-head"><div class="week-head-day">${FR_DAYS_SHORT[d]}</div><div class="week-head-date${isToday?' today':''}">${dd.getDate()}</div></div>`;
+    }
+    hours.forEach(h => {
+      html += `<div class="week-hour">${h}:00</div>`;
+      for(let d=0; d<7; d++) {
+        const dd = new Date(startOfWeek); dd.setDate(dd.getDate()+d);
+        const dStr = dd.toISOString().slice(0,10);
+        const slotAppts = filteredAppts.filter(a=>a.date===dStr&&parseInt(a.time.split(':')[0])===h);
+        html += `<div class="week-cell" onclick="openModal('modalNewAppt')">${slotAppts.map(a=>`<div class="week-event ${a.status}" style="cursor:pointer" onclick="event.stopPropagation();openApptDrawer(${a.id})">${a.client.split(' ')[0]}<br><span style="opacity:0.7;font-size:0.55rem">${a.service.slice(0,15)}</span></div>`).join('')}</div>`;
+      }
+    });
+    html += '</div>';
+    container.innerHTML = `<div style="overflow-x:auto">${html}</div>`;
+  }
+}
+
+function openDayView(dateStr) {
+  const dayAppts = DATA.appointments.filter(a=>a.date===dateStr);
+  if(!dayAppts.length) { openModal('modalNewAppt'); return; }
+  document.getElementById('drawerTitle').textContent = 'RDV du ' + formatDate(dateStr);
+  document.getElementById('drawerBody').innerHTML = dayAppts.map(a=>`
+    <div style="padding:14px 0;border-bottom:1px solid var(--border2);cursor:pointer" onclick="openApptDrawer(${a.id})">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="color:var(--gold);font-weight:700">${a.time}</div>
+        <span class="badge ${STATUS_CLASSES[a.status]}">${STATUS_LABELS[a.status]}</span>
+      </div>
+      <div style="font-weight:600;margin-top:4px">${a.client}</div>
+      <div style="font-size:0.75rem;color:var(--gray)">${a.service} · ${a.staff}</div>
+    </div>
+  `).join('') + `<button class="btn btn-primary" style="width:100%;margin-top:16px" onclick="openModal('modalNewAppt')">+ Ajouter un RDV</button>`;
+  document.getElementById('apptDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+
+// ======= MODALS =======
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target === m) m.classList.remove('open'); });
+});
+function createAppt() {
+  const client = document.getElementById('apptClient').value;
+  const service = document.getElementById('apptService').value.split('–')[0].trim();
+  const staff = document.getElementById('apptStaff').value;
+  const date = document.getElementById('apptDate').value || '2025-02-22';
+  const time = document.getElementById('apptTime').value;
+  const priceMatch = document.getElementById('apptService').value.match(/(\d+)/);
+  const price = priceMatch ? parseInt(priceMatch[0]) : 100;
+  DATA.appointments.push({id:Date.now(),date,time,client,phone:'0600000000',service,staff,duration:30,price,status:'confirmed',paid:false,method:''});
+  closeModal('modalNewAppt');
+  renderAppointments(DATA.appointments);
+  renderCalendar();
+  renderTodo();
+  showToast('✅ RDV créé pour ' + client);
+  addLog('Nouveau RDV créé – '+client, DATA.currentUser.name);
+  DATA.notifications.unshift({id:Date.now(),text:`Nouveau RDV – ${client}`,time:'À l\'instant',read:false,icon:'📅'});
+  renderNotifications();
+}
+function createClient() {
+  closeModal('modalNewClient');
+  showToast('✅ Client créé');
+  addLog('Nouveau client créé', DATA.currentUser.name);
+}
+function blockSlot() { closeModal('modalBlockSlot'); showToast('🚫 Créneau bloqué'); }
+function exportCSV() { showToast('📥 Export CSV en cours...'); }
+function exportData() { showToast('📥 Export des données...'); }
+
+// ======= CONFIRM DIALOG =======
+function showConfirm(title, sub, icon, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmSub').textContent = sub;
+  document.getElementById('confirmIcon').textContent = icon || '⚠️';
+  confirmCallback = cb;
+  document.getElementById('confirmDialog').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirmDialog').classList.remove('open'); confirmCallback = null; }
+document.getElementById('confirmOkBtn').addEventListener('click', () => { if(confirmCallback) confirmCallback(); closeConfirm(); });
+
+// ======= TOAST =======
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--dark2);border:1px solid var(--gold);color:var(--white);padding:12px 24px;font-size:0.78rem;z-index:9999;animation:fadeIn 0.2s;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,0.5)`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ======= GLOBAL SEARCH =======
+function globalSearch(val) {
+  if(val.length < 2) return;
+  const results = DATA.clients.filter(c=>c.name.toLowerCase().includes(val.toLowerCase()));
+  if(results.length) showToast('🔍 '+results.length+' client(s) trouvé(s)');
+}
+
+// ======= DARK MODE =======
+let darkMode = true;
+function toggleDarkMode() {
+  darkMode = !darkMode;
+  document.body.classList.toggle('light-mode', !darkMode);
+  showToast(darkMode ? '🌙 Mode sombre' : '☀️ Mode clair');
+}
+
+// ======= UTILS =======
+function formatDate(str) {
+  if(!str) return '';
+  const [y,m,d] = str.split('-');
+  const months = ['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'];
+  return d + ' ' + months[parseInt(m)-1] + ' ' + y;
+}
+
+// ======= KEYBOARD SHORTCUTS =======
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
+    closeDrawer();
+    closeConfirm();
+    document.getElementById('notifPanel').classList.remove('open');
+  }
+  if(e.ctrlKey && e.key === 'n') { e.preventDefault(); openModal('modalNewAppt'); }
+});
+
+// ======= RESIZE =======
+window.addEventListener('resize', () => {
+  if(window.innerWidth >= 768) document.getElementById('sidebar').classList.remove('mobile-open');
+});
+</script>
+</body>
+</html>
